@@ -1,0 +1,1 @@
+-- Supabase PostgreSQL에 회원·메뉴·장바구니·주문 등의 테이블과 컬럼·PK·FK·제약조건을 정의하는 SQL 파일이다.
