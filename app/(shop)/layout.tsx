@@ -1,5 +1,14 @@
-// 고객 사이트의 공통 레이아웃으로, Header와 Footer를 배치하고 홈·메뉴·장바구니·마이페이지 등의 본문을 감싼다.
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
 
 export default function ShopLayout({ children }: LayoutProps<"/">) {
-  return <>{children}</>;
+    return (
+        <>
+            <Header />
+            <main className="flex-1 mt-16">
+                <div className="mx-auto w-full max-w-6xl px-4 py-8">{children}</div>
+            </main>
+            <Footer />
+        </>
+    );
 }
