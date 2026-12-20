@@ -1,5 +1,14 @@
-// 로그인·회원가입 페이지를 감싸는 공통 레이아웃으로, 고객용 헤더·푸터와 구분된 인증 화면의 배치와 스타일을 관리한다.
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
-  return <>{children}</>;
+    return (
+        <>
+            <Header />
+            <main className="flex-1 mt-16">
+                <div className="mx-auto w-full max-w-6xl px-4 py-8">{children}</div>
+            </main>
+            <Footer />
+        </>
+    );
 }
