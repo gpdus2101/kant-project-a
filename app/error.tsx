@@ -8,10 +8,5 @@ export default function Error({
   error: unknown;
   retry: () => void;
 }) {
-  return (
-    <div>
-      <p>오류가 발생했습니다. (작업 예정)</p>
-      <button onClick={() => retry()}>다시 시도</button>
-    </div>
-  );
+  return;
 }
