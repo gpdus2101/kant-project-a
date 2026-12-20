@@ -1,5 +1,49 @@
-// 관리자 대시보드 홈으로, DB에서 전체 회원 수·메뉴 수·오늘 주문 수·취소 제외 매출 합계를 조회해 요약 카드에 표시한다.
+// 관리자 대시보드 메인 페이지
+
+import { Suspense } from 'react';
+import {
+  getMemberCount,
+  getMenuCount,
+  getTodayOrderCount,
+  getTotalSales,
+  getRecentOrders,
+} from '@/lib/dashboard';
+
+import StatCard from '@/components/admin/StatCard';
+import RecentOrderTable from '@/components/admin/RecentOrderTable';
+
+// 대시보드 데이터 조회 및 출력
+async function DashboardStats() {
+  // 통계 및 최근 주문 데이터 동시 조회
+  const [memberCount, productCount, orderCount, totalSales, recentOrders] =
+    await Promise.all([
+      getMemberCount(),
+      getMenuCount(),
+      getTodayOrderCount(),
+      getTotalSales(),
+      getRecentOrders(),
+    ]);
+
+  return (
+    <div>
+      <StatCard title="전체 회원 수" value={memberCount} unit="명" />
+      <StatCard title="전체 메뉴 수" value={productCount} unit="개" />
+      <StatCard title="오늘 주문 수" value={orderCount} unit="건" />
+      <StatCard title="오늘 매출" value={totalSales} unit="원" />
+
+      <RecentOrderTable orders={recentOrders} />
+    </div>
+  );
+}
 
 export default function AdminDashboardPage() {
-  return <div>/admin/dashboard 페이지 (작업 예정)</div>;
+  return (
+    <div>
+      <h1>관리자 대시보드</h1>
+
+      <Suspense fallback={<p>통계 불러오는 중...</p>}>
+        <DashboardStats />
+      </Suspense>
+    </div>
+  );
 }

@@ -1,1 +1,15 @@
-// 대시보드에서 제목과 집계값을 전달받아 전체 회원 수·메뉴 수·오늘 주문 수·매출 합계 등을 동일한 카드 형태로 표시한다.
+// 대시보드 통계 카드 컴포넌트
+
+import type { StatCardProps } from '@/types/dashboard';
+
+export default function StatCard({ title, value, unit }: StatCardProps) {
+  return (
+    <div>
+      <p>{title}</p>
+      <p>
+        {value.toLocaleString()}
+        {unit}
+      </p>
+    </div>
+  );
+}
