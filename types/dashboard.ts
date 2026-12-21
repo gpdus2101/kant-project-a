@@ -1,1 +1,23 @@
-// 대시보드의 회원 수·메뉴 수·오늘 주문 수·매출 합계 및 선택 기능인 최근 주문 데이터의 타입을 정의한다.
+// 관리자 대시보드 타입 정의
+
+// 통계 카드 Props
+export type StatCardProps = {
+  title: string;
+  value: number;
+  unit: string;
+};
+
+// 최근 주문 데이터
+export type RecentOrder = {
+  id: number;
+  member_id: number;
+  member_name: string;
+  total_price: number;
+  status: string;
+  created_at: Date;
+};
+
+// 최근 주문 테이블 Props
+export type RecentOrderTableProps = {
+  orders: RecentOrder[];
+};
