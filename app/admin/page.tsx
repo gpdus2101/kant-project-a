@@ -1,6 +1,8 @@
 // 관리자 대시보드 메인 페이지
 
 import { Suspense } from "react";
+import { isAdminLoggedIn } from "@/lib/dal";
+import { redirect } from "next/navigation";
 import {
   getMemberCount,
   getMenuCount,
@@ -14,6 +16,11 @@ import RecentOrderTable from "@/components/admin/RecentOrderTable";
 
 // 대시보드 데이터 조회 및 출력
 async function DashboardStats() {
+  // 관리자 로그인이 되어있는지 브라우저에 저장된 쿠키확인후 로그인이 안되있으면 /admin/login으로 리다이렉트
+  const loggedIn = await isAdminLoggedIn();
+  if (!loggedIn) {
+    redirect("/admin/login");
+  }
   // 통계 및 최근 주문 데이터 동시 조회
   const [memberCount, productCount, orderCount, totalSales, recentOrders] =
     await Promise.all([
