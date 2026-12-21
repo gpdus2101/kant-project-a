@@ -50,8 +50,22 @@ export default function AdminSidebar() {
                     </li>
                 ))}
             </ul>
-            <Link href="/" className="block text-sm mt-8 px-3">
-                ← 고객 화면으로
+            <Link href="/" className="flex items-center gap-1 text-sm mt-8 px-3">
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-4 h-4"
+                    aria-hidden="true"
+                >
+                    <path d="M19 12H5" />
+                    <path d="M12 19l-7-7 7-7" />
+                </svg>
+                고객 화면으로
             </Link>
         </div>
     );
