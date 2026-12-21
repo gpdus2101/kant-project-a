@@ -1,16 +1,27 @@
 // 관리자가 회원 목록을 조회하는 화면으로, 이름·이메일 검색과 가입일·주문 수 표시 및 회원 상세 이동을 제공한다.
-import { getMembers } from "@/lib/dal";
-import { isValidAdminId } from "@/lib/dal";
+import { getMembers, isAdminLoggedIn } from "@/lib/dal";
+import { redirect } from "next/navigation";
+import MemberTable from "@/components/admin/MemberTable";
+import Form from "next/form";
 
-export default async function AdminDashboardMembersPage() {
-  const members = await getMembers();
+export default async function AdminDashboardMembersPage(
+  props: PageProps<"/admin/members">,
+) {
+  const loggedIn = await isAdminLoggedIn();
+  if (!loggedIn) {
+    redirect("/admin/login");
+  }
+
+  const query = await props.searchParams;
+  const q = typeof query.q === "string" ? query.q : undefined;
+  const members = await getMembers(q);
   return (
-    <ul>
-      {members.map((m) => (
-        <li key={m.id}>
-          {m.name} ({m.email})
-        </li>
-      ))}
-    </ul>
+    <>
+      <MemberTable members={members} />
+      <Form action="/admin/members">
+        <input name="q" placeholder="회원검색" />
+        <button type="submit">검색</button>
+      </Form>
+    </>
   );
 }
