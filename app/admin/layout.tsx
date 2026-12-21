@@ -1,7 +1,14 @@
-// 관리자 로그인 화면을 제외한 관리 페이지의 공통 레이아웃으로, 관리자 권한을 확인하고 사이드바와 하위 본문을 배치한다.
+import { Suspense } from "react";
+import AdminSidebar from "@/components/layout/AdminSidebar";
 
-export default function AdminDashboardLayout({
-  children,
-}: LayoutProps<"/admin">) {
-  return <>{children}</>;
+export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+  // 관리자 권한 확인 → 아니면 redirect("/admin/login")
+  return (
+    <div className="flex min-h-screen">
+      <Suspense fallback={<div className="w-60 bg-[#eee]" />}>
+        <AdminSidebar />
+      </Suspense>
+      <main className="flex-1 p-8 bg-slate-50">{children}</main>
+    </div>
+  );
 }
