@@ -2,7 +2,6 @@
 "use client";
 
 import { useActionState } from "react";
-import type { Admin } from "@/lib/types";
 
 type AdminFormProps = {
   action: (prev: string, formData: FormData) => Promise<string>;
