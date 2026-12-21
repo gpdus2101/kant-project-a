@@ -7,6 +7,16 @@ export type Order = {
   status: OrderStatus;
   total_price: number;
   created_at: Date;
+  items: OrderItem[];
+};
+
+// DB order_item 테이블에서 가져올 주문 안의 음료 1건의 컬럼과 타입을 정의
+export type OrderItem = {
+  id: number;
+  name: string;
+  quantity: number;
+  unit_price: number;
+  options?: string[];
 };
 
 // DB CHECK 제약조건과 맞춰 둔 5개 상태만 허용하는 유니온 타입 ( | = 또는) 주문 상태, 필터에 사용

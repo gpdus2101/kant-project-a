@@ -35,7 +35,7 @@ export default async function AdminDashboardOrderPage({
             <th>주문번호</th>
             <th>주문일시</th>
             <th>주문자명</th>
-            {/* <th>메뉴 / 옵션</th> */}
+            <th>메뉴 / 옵션</th>
             <th>결제 금액</th>
             <th>상태 변경</th>
             <th></th>
@@ -44,13 +44,18 @@ export default async function AdminDashboardOrderPage({
         <tbody>
           {orders.map((order) => (
             <tr key={order.id}>
-              <td>{order.id}</td> {/* 주문 번호 */}
-              <td>{order.created_at.toLocaleString("ko-KR")}</td>{" "}
+              {/* 주문 번호 */}
+              <td>{order.id}</td>
               {/* 주문일시 */}
-              <td>{order.recipient_name}</td> {/* 주문자명 */}
+              <td>{order.created_at.toLocaleString("ko-KR")}</td>
+              {/* 주문자명 */}
+              <td>{order.recipient_name}</td>
               {/* 메뉴 옵션 데이터 추가 해야함 */}
-              <td>₩{order.total_price.toLocaleString()}</td> {/* 결제 금액 */}
-              <td>{ORDER_STATUS_LABEL[order.status]}</td> {/* 상태 변경 */}
+              {/* 결제 금액 */}
+              <td>₩{order.total_price.toLocaleString()}</td>
+              {/* 상태 변경 */}
+              <td>{ORDER_STATUS_LABEL[order.status]}</td>
+              {/* 상세 화면 활성화 버튼 */}
               <td>
                 <Link href={`/admin/orders/${order.id}`}>상세</Link>
               </td>
