@@ -1,7 +1,7 @@
+// 관리자 이메일·비밀번호를 입력받아 관리자 인증 로직을 호출하고 처리 중 상태와 로그인 실패 메시지를 표시하는 폼이다.
 "use client";
 
 import { useActionState } from "react";
-import type { Admin } from "@/types/admin";
 
 type AdminFormProps = {
   action: (prev: string, formData: FormData) => Promise<string>;
