@@ -20,17 +20,15 @@ export default async function AdminDashboardOrderPage({
   return (
     <section>
       <nav>
-        {" "}
         {/* 상태 별 필터 네비게이션 */}
-        <Link href="/admin/dashboard/orders">전체</Link>
-        <Link href="/admin/dashboard/orders?status=paid">주문 접수</Link>
-        <Link href="/admin/dashboard/orders?status=preparing">제조 중</Link>
-        <Link href="/admin/dashboard/orders?status=ready">픽업 대기</Link>
-        <Link href="/admin/dashboard/orders?status=picked_up">픽업 완료</Link>
-        <Link href="/admin/dashboard/orders?status=cancelled">주문 취소</Link>
+        <Link href="/admin/orders">전체</Link>
+        <Link href="/admin/orders?status=paid">주문 접수</Link>
+        <Link href="/admin/orders?status=preparing">제조 중</Link>
+        <Link href="/admin/orders?status=ready">픽업 대기</Link>
+        <Link href="/admin/orders?status=picked_up">픽업 완료</Link>
+        <Link href="/admin/orders?status=cancelled">주문 취소</Link>
       </nav>
       <table>
-        {" "}
         {/* 주문 내역 목록 리스트 테이블 */}
         <thead>
           <tr>
@@ -40,6 +38,7 @@ export default async function AdminDashboardOrderPage({
             {/* <th>메뉴 / 옵션</th> */}
             <th>결제 금액</th>
             <th>상태 변경</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -52,6 +51,9 @@ export default async function AdminDashboardOrderPage({
               {/* 메뉴 옵션 데이터 추가 해야함 */}
               <td>₩{order.total_price.toLocaleString()}</td> {/* 결제 금액 */}
               <td>{ORDER_STATUS_LABEL[order.status]}</td> {/* 상태 변경 */}
+              <td>
+                <Link href={`/admin/orders/${order.id}`}>상세</Link>
+              </td>
             </tr>
           ))}
         </tbody>

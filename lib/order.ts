@@ -14,12 +14,21 @@ export async function getOrders(status?: OrderStatus): Promise<Order[]> {
   await connection();
   if (!status) {
     const result = await pool.query<Order>(
-      "SELECT id, recipient_name, status, total_price, created_at FROM public.orders ORDER BY id DESC",
+      //   "SELECT id, recipient_name, status, total_price, created_at FROM public.orders ORDER BY id DESC",
+      `SELECT o.id, o.recipient_name, o.status, o.total_price, o.created_at, (ARRAY_AGG(p.name ORDER BY oi.id))[1] AS first_item, COUNT(oi.id):: int AS item_count
+      FROM public.orders AS o 
+      JOIN public.order_items AS oi ON oi.order_id = o.id
+      JOIN public.products AS p ON p.id = oi.product_id
+      GROUP BY o.id ORDER BY o.created_at DESC;`,
     );
     return result.rows;
   } else {
     const result = await pool.query<Order>(
-      "SELECT id, recipient_name, status, total_price, created_at FROM public.orders WHERE status = $1 ORDER BY id DESC",
+      `SELECT o.id, o.recipient_name, o.status, o.total_price, o.created_at, (ARRAY_AGG(p.name ORDER BY oi.id))[1] AS first_item, COUNT(oi.id):: int AS item_count
+      FROM public.orders AS o 
+      JOIN public.order_items AS oi ON oi.order_id = o.id
+      JOIN public.products AS p ON p.id = oi.product_id
+      GROUP BY o.id ORDER BY o.created_at DESC;`,
       [status],
     );
     return result.rows;
