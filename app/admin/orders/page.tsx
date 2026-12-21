@@ -7,7 +7,7 @@ import Link from "next/link";
 // getOder로 db에서 주문 목록 받아오고 나타내기
 export default async function AdminDashboardOrderPage({
   searchParams,
-}: PageProps<"/admin/dashboard/orders">) {
+}: PageProps<"/admin/orders">) {
   // {searchParams,}: PageProps<"/admin/dashboard/orders"> URL의 ?status=... 쿼리 값을 받아오는 Next.js 페이지 매개변수
   const { status } = await searchParams; // URL 쿼리에서 status 값만 꺼내기(쿼리가 없으면 undifined)
 
