@@ -5,10 +5,17 @@ import { pool } from "@/lib/db";
 import { Members } from "@/types/admin";
 import { cookies } from "next/headers";
 
-export async function getMembers(): Promise<Members[]> {
+export async function getMembers(q?: string): Promise<Members[]> {
   await connection();
+  if (!q) {
+    const result = await pool.query<Members>(
+      "SELECT id, email, name, phone, created_at FROM public.members ORDER BY id DESC",
+    );
+    return result.rows;
+  }
   const result = await pool.query<Members>(
-    "SELECT id, email, name, phone, created_at FROM public.members ORDER BY id DESC",
+    "SELECT id, email, name, phone, created_at FROM public.members WHERE email ILIKE $1 OR name ILIKE $1 OR phone ILIKE $1 ORDER BY created_at DESC",
+    [`%${q}%`],
   );
   return result.rows;
 }

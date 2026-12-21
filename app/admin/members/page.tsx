@@ -2,13 +2,26 @@
 import { getMembers, isAdminLoggedIn } from "@/lib/dal";
 import { redirect } from "next/navigation";
 import MemberTable from "@/components/admin/MemberTable";
+import Form from "next/form";
 
-export default async function AdminDashboardMembersPage() {
+export default async function AdminDashboardMembersPage(
+  props: PageProps<"/admin/members">,
+) {
   const loggedIn = await isAdminLoggedIn();
   if (!loggedIn) {
     redirect("/admin/login");
   }
 
-  const members = await getMembers();
-  return <MemberTable members={members} />;
+  const query = await props.searchParams;
+  const q = typeof query.q === "string" ? query.q : undefined;
+  const members = await getMembers(q);
+  return (
+    <>
+      <MemberTable members={members} />
+      <Form action="/admin/members">
+        <input name="q" placeholder="회원검색" />
+        <button type="submit">검색</button>
+      </Form>
+    </>
+  );
 }
