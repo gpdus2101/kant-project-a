@@ -2,8 +2,8 @@
 import { getMembers } from "@/lib/dal";
 import { isValidAdminId } from "@/lib/dal";
 
-export async default function AdminDashboardMembersPage() {
-    const members = await getMembers();
+export default async function AdminDashboardMembersPage() {
+  const members = await getMembers();
   return (
     <ul>
       {members.map((m) => (
