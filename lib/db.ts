@@ -1,10 +1,10 @@
-// 서버에서 재사용 할수 있는 객체를 만든다.
+// 서버에서 재사용 할수 있는 객체를 만든다. pool설정
 import "server-only";
 import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 
 const connectionString = process.env.DATABASE_URL;
-const caPath = process.env.DATABASE_SSL_CERT_PATH;
+const caPath = process.env.DATABASE_CA_PATH;
 
 //  Pool은 DB 연결을 재사용 할수 있는 객체
 export const pool = new Pool({

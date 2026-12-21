@@ -2,13 +2,13 @@ import { Suspense } from "react";
 import AdminSidebar from "@/components/layout/AdminSidebar";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-    // 관리자 권한 확인 → 아니면 redirect("/admin/login")
-    return (
-        <div className="flex min-h-screen">
-            <Suspense fallback={<div className="w-60 bg-[#eee]" />}>
-                <AdminSidebar />
-            </Suspense>
-            <main className="flex-1 p-8 bg-slate-50">{children}</main>
-        </div>
-    );
+  // 관리자 권한 확인 → 아니면 redirect("/admin/login")
+  return (
+    <div className="flex min-h-screen">
+      <Suspense fallback={<div className="w-60 bg-[#eee]" />}>
+        <AdminSidebar />
+      </Suspense>
+      <main className="flex-1 p-8 bg-slate-50">{children}</main>
+    </div>
+  );
 }

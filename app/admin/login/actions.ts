@@ -2,28 +2,43 @@
 
 "use server";
 
-import { isValidAdminId } from "@/lib/dal";
 import { pool } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { resolve } from "path";
-import { DatabaseError } from "pg";
+import { cookies } from "next/headers";
 
-export async function checkAdminId(
+export async function checkAdmin(
   _prev: string,
   formData: FormData,
 ): Promise<string> {
-  const adminId = Number(formData.get("id"));
+  const adminEmail = String(formData.get("email")).trim();
+  const adminPassword = String(formData.get("password"));
 
   try {
-    await pool.query("SELECT id FROM public.admin WHERE id = 999");
+    const results = await pool.query(
+      "SELECT id, email, password FROM public.admin WHERE email = $1",
+      [adminEmail],
+    );
+    const admin = results.rows[0];
 
-    if (!isValidAdminId(adminId)) return "잘못된 관리자 번호입니다.";
+    if (!admin) return "등록된 관리자 계정과 다릅니다.";
+    if (Number(admin.id) !== 999) return "관리자 id와 다릅니다.";
+    if (admin.password !== adminPassword)
+      return "등록된 관리자 계정과 다릅니다.";
   } catch (error) {
     console.error(error);
     return "관리자 로그인에 실패했습니다.";
   }
 
-  revalidatePath("/members");
-  redirect("/members");
+  // 관리자 로그인 확인용 쿠키 생성
+  const cookieStore = await cookies();
+  cookieStore.set("admin_session", "admin", {
+    httpOnly: true,
+    path: "/admin",
+    maxAge: 60 * 60,
+  });
+
+  // 아무문제 없으면 관리자 메인 페이지로 리다이렉트
+  revalidatePath("/admin");
+  redirect("/admin");
 }

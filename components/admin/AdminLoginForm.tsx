@@ -1,37 +1,24 @@
-// 관리자 이메일·비밀번호를 입력받아 관리자 인증 로직을 호출하고 처리 중 상태와 로그인 실패 메시지를 표시하는 폼이다.
+// DB에 저장되어있는 관리자 이메일, 비밀번호를 Formdata의 카와 값으로 받아서 actions.ts로 넘겨준다.
 "use client";
 
 import { useActionState } from "react";
 
 type AdminFormProps = {
   action: (prev: string, formData: FormData) => Promise<string>;
-  admin?: Admin;
 };
 
-export default function MemberForm({ action, admin }: AdminFormProps) {
+export default function AdminLoginForm({ action }: AdminFormProps) {
   const [state, formAction, pending] = useActionState(action, "");
 
   return (
     <form action={formAction} className="admin-form">
-      {admin && <input type="hidden" name="id" value={admin.id} />}
       <label>
-        이메일 <input name="email" required defaultValue={admin?.email} />
+        이메일 <input name="email" required />
       </label>
       <label>
-        이름 <input name="name" required defaultValue={admin?.name} />
+        비밀번호
+        <input type="password" name="password" required />
       </label>
-      {!admin && (
-        <>
-          <label>
-            비밀번호
-            <input type="password" name="password" required />
-          </label>
-          <label>
-            비밀번호 확인
-            <input type="password" name="passwordConfirm" required />
-          </label>
-        </>
-      )}
       <button type="submit" disabled={pending}>
         {pending ? "확인중..." : "확인"}
       </button>

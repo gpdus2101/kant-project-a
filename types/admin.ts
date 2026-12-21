@@ -9,5 +9,6 @@ export type Members = {
   id: number;
   email: string;
   name: string;
+  phone: string;
   created_at: Date;
 };
