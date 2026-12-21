@@ -22,9 +22,9 @@ export default function Table<T>({ columns, data, rowKey, emptyMessage = "데이
     }
 
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full whitespace-nowrap text-left text-sm">
-                <thead className="border-b border-gray-300 text-gray-500">
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full bg-white whitespace-nowrap text-left text-sm">
+                <thead className="border-b border-gray-300 text-gray-500 text-[12px]">
                     <tr>
                         {columns.map(column => (
                             <th key={column.key} className={`p-3 ${column.className ?? ""}`}>
