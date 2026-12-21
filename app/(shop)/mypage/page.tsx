@@ -1,5 +1,28 @@
-// 세션을 기반으로 본인의 이메일·이름·연락처·주소를 조회하고 회원정보 수정 폼과 탈퇴 기능을 연결한다.
+// 마이페이지 메인 화면
+
+import Link from "next/link";
 
 export default function ShopMypagePage() {
-  return <div>/mypage 페이지 (작업 예정)</div>;
+  return (
+    <div>
+      <h1>마이페이지</h1>
+
+      <section>
+        <h2>회원정보</h2>
+      </section>
+
+      <section>
+        <h2>주문내역</h2>
+        <Link href="/mypage/orders">주문 내역 보기</Link>
+      </section>
+
+      <section>
+        <h2>비밀번호 변경</h2>
+      </section>
+
+      <section>
+        <h2>회원 탈퇴</h2>
+      </section>
+    </div>
+  );
 }
