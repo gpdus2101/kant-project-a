@@ -11,7 +11,7 @@ export async function getMemberProfile(
 
   const result = await pool.query<MemberProfile>(
     `SELECT id, email, name, phone, address
-            FROM public.membets
+            FROM public.members
             WHERE id=$1`,
     [memberId],
   );

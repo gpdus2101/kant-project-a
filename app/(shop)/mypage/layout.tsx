@@ -14,7 +14,7 @@ export default function ShopMypageLayout({ children }: LayoutProps<"/mypage">) {
               <Link href="/mypage">회원정보</Link>
             </li>
             <li>
-              <Link href="mypage/orders">주문 내역</Link>
+              <Link href="/mypage/orders">주문 내역</Link>
             </li>
           </ul>
         </nav>
