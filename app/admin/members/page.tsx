@@ -3,6 +3,10 @@ import { getMembers, isAdminLoggedIn } from "@/lib/dal";
 import { redirect } from "next/navigation";
 import MemberTable from "@/components/admin/MemberTable";
 import Form from "next/form";
+import Button from "@/components/ui/Button";
+import PageHeader from "@/components/admin/PageHeader";
+import type { Members } from "@/types/admin";
+import Link from "next/link";
 
 export default async function AdminDashboardMembersPage(
   props: PageProps<"/admin/members">,
@@ -16,21 +20,32 @@ export default async function AdminDashboardMembersPage(
   const q = typeof query.q === "string" ? query.q : undefined;
   const members = await getMembers(q);
   return (
-    <>
+    <div className="w-full">
+      <PageHeader
+        title="회원관리"
+        count={members.length}
+        actions={
+          <Form action="/admin/members" className="flex gap-3">
+            {q && (
+              <Link
+                href="/admin/members"
+                className="shrink-0 border border-gray-300 rounded px-3 py-2"
+              >
+                뒤로
+              </Link>
+            )}
+            <input
+              name="q"
+              placeholder="회원검색"
+              className="border border-gray-300 rounded px-3 py-2 max-w-md w-full"
+            />
+            <Button type="submit" variant="primary" className="shrink-0">
+              검색
+            </Button>
+          </Form>
+        }
+      />
       <MemberTable members={members} />
-      <Form action="/admin/members" className="flex gap-2">
-        <input
-          name="q"
-          placeholder="회원검색"
-          className="border border-gray-300 rounded px-3 py-2 max-w-md w-full"
-        />
-        <button
-          type="submit"
-          className="border border-gray-200 rounded px-3 py-2"
-        >
-          검색
-        </button>
-      </Form>
-    </>
+    </div>
   );
 }

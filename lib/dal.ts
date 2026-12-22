@@ -5,6 +5,7 @@ import { pool } from "@/lib/db";
 import { Members } from "@/types/admin";
 import { cookies } from "next/headers";
 
+// 회원 데이터를 서버로 부터 가져온다. (검색(q)이 있으면 검색어와 맞는 회원을, 없으면 전체회원을 가져온다.)
 export async function getMembers(q?: string): Promise<Members[]> {
   await connection();
   if (!q) {
