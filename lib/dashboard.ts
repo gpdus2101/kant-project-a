@@ -1,16 +1,16 @@
 // 관리자 대시보드 데이터 조회 함수
 
-import 'server-only';
-import { connection } from 'next/server';
-import { pool } from '@/lib/db';
-import type { RecentOrder } from '@/types/dashboard';
+import "server-only";
+import { connection } from "next/server";
+import { pool } from "@/lib/db";
+import type { RecentOrder, MonthlyStats } from "@/types/dashboard";
 
 // 전체 회원 수 조회
 export async function getMemberCount(): Promise<number> {
   await connection();
 
   const memberResult = await pool.query(
-    'SELECT COUNT(*) AS count FROM members',
+    "SELECT COUNT(*) AS count FROM members",
   );
 
   return Number(memberResult.rows[0].count);
@@ -21,14 +21,13 @@ export async function getMenuCount(): Promise<number> {
   await connection();
 
   const productResult = await pool.query(
-    'SELECT COUNT(*) AS count FROM products',
+    "SELECT COUNT(*) AS count FROM products",
   );
 
   return Number(productResult.rows[0].count);
 }
 
 // 오늘 주문 수 조회 (한국 시간 기준)
-// TODO: 취소 주문 포함 여부 협의
 export async function getTodayOrderCount(): Promise<number> {
   await connection();
 
@@ -43,7 +42,6 @@ export async function getTodayOrderCount(): Promise<number> {
 }
 
 // 오늘 매출 조회 (취소 주문 제외)
-// TODO: 매출 집계 기간 및 주문 상태 기준 협의
 export async function getTotalSales(): Promise<number> {
   await connection();
 
@@ -77,4 +75,30 @@ export async function getRecentOrders(): Promise<RecentOrder[]> {
   `);
 
   return recentOrdersResult.rows;
+}
+
+// 이번 달 주문 수 및 매출 조회 (한국 시간 기준)
+export async function getMonthlyStats(): Promise<MonthlyStats> {
+  await connection();
+
+  const result = await pool.query(`
+    SELECT
+      COUNT(*) AS monthly_order_count,
+      COALESCE(
+        SUM(total_price) FILTER (
+          WHERE status <> 'cancelled'
+        ), 0
+      ) AS monthly_sales
+    FROM orders
+    WHERE DATE_TRUNC(
+      'month', created_at AT TIME ZONE 'Asia/Seoul'
+    ) = DATE_TRUNC(
+      'month', NOW() AT TIME ZONE 'Asia/Seoul'
+    )
+  `);
+
+  return {
+    orderCount: Number(result.rows[0].monthly_order_count),
+    sales: Number(result.rows[0].monthly_sales),
+  };
 }
