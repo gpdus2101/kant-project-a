@@ -8,7 +8,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Suspense fallback={<div className="w-60 bg-[#eee]" />}>
                 <AdminSidebar />
             </Suspense>
-            <main className="flex-1 p-8 bg-slate-50">{children}</main>
+            <main className="flex-1 min-w-0 p-8 pt-7 bg-slate-50">{children}</main>
         </div>
     );
 }

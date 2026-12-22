@@ -1,6 +1,8 @@
 // 관리자 대시보드 메인 페이지
 
 import { Suspense } from "react";
+import { isAdminLoggedIn } from "@/lib/dal";
+import { redirect } from "next/navigation";
 import {
   getMemberCount,
   getMenuCount,
@@ -14,6 +16,11 @@ import RecentOrderTable from "@/components/admin/RecentOrderTable";
 
 // 대시보드 데이터 조회 및 출력
 async function DashboardStats() {
+  // 관리자 로그인이 되어있는지 브라우저에 저장된 쿠키확인후 로그인이 안되있으면 /admin/login으로 리다이렉트
+  const loggedIn = await isAdminLoggedIn();
+  if (!loggedIn) {
+    redirect("/admin/login");
+  }
   // 통계 및 최근 주문 데이터 동시 조회
   const [memberCount, productCount, orderCount, totalSales, recentOrders] =
     await Promise.all([
@@ -25,12 +32,13 @@ async function DashboardStats() {
     ]);
 
   return (
-    <div>
-      <StatCard title="전체 회원 수" value={memberCount} unit="명" />
-      <StatCard title="전체 메뉴 수" value={productCount} unit="개" />
-      <StatCard title="오늘 주문 수" value={orderCount} unit="건" />
-      <StatCard title="오늘 매출" value={totalSales} unit="원" />
-
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-4 sm:gird-cols-2 xl:grid-cols-4">
+        <StatCard title="전체 회원 수" value={memberCount} unit="명" />
+        <StatCard title="전체 메뉴 수" value={productCount} unit="개" />
+        <StatCard title="오늘 주문 수" value={orderCount} unit="건" />
+        <StatCard title="오늘 매출" value={totalSales} unit="원" />
+      </div>
       <RecentOrderTable orders={recentOrders} />
     </div>
   );
@@ -38,8 +46,8 @@ async function DashboardStats() {
 
 export default function AdminDashboardPage() {
   return (
-    <div>
-      <h1>관리자 대시보드</h1>
+    <div className="space-y-6">
+      <h1 className="text-2xl text-bold">관리자 대시보드</h1>
 
       <Suspense fallback={<p>통계 불러오는 중...</p>}>
         <DashboardStats />
