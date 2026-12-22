@@ -7,3 +7,11 @@ export type MemberProfile = {
   phone: string | null;
   address: string | null;
 };
+
+// 회원정보 수정 타입
+
+export type UpdateMemberProfile = {
+  name: string;
+  phone: string | null;
+  address: string | null;
+};
