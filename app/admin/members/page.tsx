@@ -38,6 +38,8 @@ export default async function AdminDashboardMembersPage(
               name="q"
               placeholder="이름/이메일/휴대폰 검색"
               className="border border-gray-300 rounded px-3 py-2 max-w-md w-full"
+              key={q}
+              defaultValue={q}
             />
             <Button type="submit" variant="primary" className="shrink-0">
               검색
