@@ -3,6 +3,7 @@
 import { checkAdmin } from "./actions";
 import { isAdminLoggedIn } from "@/lib/dal";
 import AdminLoginForm from "@/components/admin/AdminLoginForm";
+import PageHeader from "@/components/admin/PageHeader";
 import { redirect } from "next/navigation";
 
 export default async function AdminLoginPage() {
@@ -11,8 +12,8 @@ export default async function AdminLoginPage() {
     redirect("/admin");
   }
   return (
-    <div>
-      <h1>관리자 로그인 페이지</h1>
+    <div className="w-full">
+      <PageHeader title="관리자 로그인" />
       <AdminLoginForm action={checkAdmin} />
     </div>
   );
