@@ -5,18 +5,83 @@
  *   상태별 탭 필터, 날짜 범위 필터, 주문번호·회원명 검색, 하단 주문 상세 패널을 제공한다.
  * - 서버 컴포넌트이므로 DB 조회 함수(getOrders)를 직접 await로 호출한다.
  */
+import Button from "@/components/ui/Button";
 import { getOrders } from "@/lib/order";
-import { ORDER_STATUS_LABEL, OrderStatus } from "@/types/order";
+import { Order, ORDER_STATUS_LABEL, OrderStatus } from "@/types/order";
 import OrderDetail from "@/components/admin/OrderDetail";
 import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 import { redirect } from "next/navigation";
 import { isAdminLoggedIn } from "@/lib/dal";
+import Table, { type TableColumn } from "@/components/ui/Table";
+import Card from "@/components/ui/Card";
+
+/**
+ * 공용 <Table> 컴포넌트에 전달할 주문 목록 컬럼 정의 (TableColumn<Order>[])
+ * - 각 객체 1개가 표의 세로 열 1개를 담당하며, render 함수로 셀에 표시할 값을 반환한다.
+ */
+const columns: TableColumn<Order>[] = [
+  {
+    // 주문 고유 번호 열
+    key: "id",
+    header: "주문번호",
+    render: (m) => m.id,
+  },
+  {
+    // 주문 일시 열: Date 객체를 한국 날짜/시간 문자열로 변환
+    key: "created_at",
+    header: "주문일시",
+    render: (m) => m.created_at.toLocaleString("ko-KR"),
+  },
+  {
+    // 주문자(수령인) 이름 열
+    key: "recipient_name",
+    header: "주문자명",
+    render: (m) => m.recipient_name,
+  },
+  {
+    // 대표 메뉴·옵션·수량 요약 열: 품목 수(0건 / 1건 / 2건 이상)에 따라 분기 표시
+    key: "options",
+    header: "메뉴 · 옵션 ",
+    render: (m) => {
+      return m.items.length === 0
+        ? "-"
+        : m.items.length === 1
+          ? `${m.items[0].name} ${m.items[0].options.join(" ")} x ${m.items[0].quantity}`
+          : `${m.items[0].name} ${m.items[0].options.join(" ")} x ${m.items[0].quantity} 외 ${m.items.length - 1}건`;
+    },
+  },
+  {
+    // 총 결제 금액 열
+    key: "total_price",
+    header: "결제 금액",
+    render: (m) => m.total_price,
+  },
+  {
+    // 주문 상태 열: DB 영문 상태 코드를 한글 라벨로 변환하여 표시
+    key: "status",
+    header: "상태 변경",
+    render: (m) => ORDER_STATUS_LABEL[m.status],
+  },
+  {
+    // 하단 주문 상세 패널을 열기 위한 상세 버튼 열 (?orderId=주문번호 쿼리 전달)
+    key: "detail",
+    header: "",
+    render: (m) => (
+      <Link href={`/admin/orders?orderId=${m.id}`}>
+        <Button size="xs" variant="primary">
+          상세
+        </Button>
+      </Link>
+    ),
+    className: "text-center",
+  },
+];
 
 export default async function AdminDashboardOrderPage({
   searchParams,
 }: PageProps<"/admin/orders">) {
-  // 관리자 로그인 확인용
+  // 관리자 인증 가드: 쿠키로 로그인 여부를 확인하고, 미로그인 시 관리자 로그인 페이지로 리다이렉트
   const loggedIn = await isAdminLoggedIn();
   if (!loggedIn) {
     redirect("/admin/login");
@@ -73,78 +138,82 @@ export default async function AdminDashboardOrderPage({
   return (
     <>
       <PageHeader title="주문 관리" />
-      <section>
+      <section className="space-y-4">
         {/* 상태별 필터 탭: Link로 URL 쿼리를 바꿔 서버 컴포넌트가 해당 상태만 다시 조회하도록 한다 */}
-        <nav>
-          <Link href="/admin/orders">전체</Link>
-          <Link href="/admin/orders?status=paid">주문 접수</Link>
-          <Link href="/admin/orders?status=preparing">제조 중</Link>
-          <Link href="/admin/orders?status=ready">픽업 대기</Link>
-          <Link href="/admin/orders?status=picked_up">픽업 완료</Link>
-          <Link href="/admin/orders?status=cancelled">주문 취소</Link>
-        </nav>
+        <Card>
+          <nav className="flex flex-wrap gap-2">
+            <Link href="/admin/orders">
+              <Button size="sm">전체</Button>
+            </Link>
+            <Link href="/admin/orders?status=paid">
+              <Button size="sm">주문 접수</Button>
+            </Link>
+            <Link href="/admin/orders?status=preparing">
+              <Button size="sm">제조 중</Button>
+            </Link>
+            <Link href="/admin/orders?status=ready">
+              <Button size="sm">픽업 대기</Button>
+            </Link>
+            <Link href="/admin/orders?status=picked_up">
+              <Button size="sm">픽업 완료</Button>
+            </Link>
+            <Link href="/admin/orders?status=cancelled">
+              <Button size="sm">주문 취소</Button>
+            </Link>
+          </nav>
 
-        {/* 날짜 범위 및 주문번호·회원명 검색 폼: method="GET"으로 제출해 URL 쿼리를 갱신한다 */}
-        <form action="/admin/orders" method="GET">
-          {/* 현재 선택된 상태 탭이 있을 때 검색해도 status 쿼리가 사라지지 않도록 hidden input으로 함께 전송 */}
-          {validStatus && (
-            <input type="hidden" name="status" value={validStatus} />
-          )}
-          {/* 조회 시작일 ~ 종료일 (defaultValue로 검색 후에도 선택한 날짜를 입력창에 유지) */}
-          <input type="date" name="from" defaultValue={fromDate} />
-          <input type="date" name="to" defaultValue={toDate} />
-          {/* 주문번호 또는 회원명 검색어 입력창 */}
-          <input
-            type="text"
-            name="q"
-            defaultValue={keyword}
-            placeholder="주문번호 / 회원명 검색"
-          />
-          <button type="submit">검색</button>
-        </form>
-        {/* 주문 내역 목록 테이블 */}
-        <table>
-          <thead>
-            <tr>
-              <th>주문번호</th>
-              <th>주문일시</th>
-              <th>주문자명</th>
-              <th>메뉴 / 옵션</th>
-              <th>결제 금액</th>
-              <th>상태 변경</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filterOrders.map((order) => (
-              <tr key={order.id}>
-                {/* 주문 번호 */}
-                <td>{order.id}</td>
-                {/* 주문일시: Date 객체는 JSX에 직접 출력할 수 없어 한국 시간 문자열로 변환 */}
-                <td>{order.created_at.toLocaleString("ko-KR")}</td>
-                {/* 주문자명 */}
-                <td>{order.recipient_name}</td>
-                {/* 대표 메뉴·옵션·수량 요약: 품목 수에 따라 0건("-"), 1건(메뉴명·옵션·수량), 2건 이상(첫 품목 + "외 N건")으로 분기 표시 */}
-                <td>
-                  {order.items.length === 0
-                    ? "-"
-                    : order.items.length === 1
-                      ? `${order.items[0].name} ${order.items[0].options.join(" ")} x ${order.items[0].quantity}`
-                      : `${order.items[0].name} ${order.items[0].options.join(" ")} x ${order.items[0].quantity} 외 ${order.items.length - 1}건 `}
-                </td>
-                {/* 결제 금액: 천 단위 콤마 포맷 적용 */}
-                <td>₩{order.total_price.toLocaleString()}</td>
-                {/* 주문 상태: DB의 영문 코드를 한글 라벨로 변환하여 표시 */}
-                <td>{ORDER_STATUS_LABEL[order.status]}</td>
-                {/* 하단 주문 상세 패널을 열기 위한 링크 (같은 페이지에 ?orderId=주문번호 쿼리 전달) */}
-                <td>
-                  <Link href={`/admin/orders?orderId=${order.id}`}>상세</Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          {/* 날짜 범위 및 주문번호·회원명 검색 폼: method="GET"으로 제출해 URL 쿼리를 갱신한다 */}
+          <form
+            action="/admin/orders"
+            method="GET"
+            className="mt-3 flex items-center gap-2"
+          >
+            {/* 현재 선택된 상태 탭이 있을 때 검색해도 status 쿼리가 사라지지 않도록 hidden input으로 함께 전송 */}
+            <div className="p-2 rounded-lg border border-gray-200 bg-white">
+              {validStatus && (
+                <input
+                  type="hidden"
+                  name="status"
+                  value={validStatus}
+                  className="text-sm"
+                />
+              )}
+              {/* 조회 시작일 ~ 종료일 (defaultValue로 검색 후에도 선택한 날짜를 입력창에 유지) */}
+              <input
+                type="date"
+                name="from"
+                defaultValue={fromDate}
+                className="text-sm"
+              />
+              <input
+                type="date"
+                name="to"
+                defaultValue={toDate}
+                className="text-sm"
+              />
+            </div>
+            {/* 주문번호 또는 회원명 검색어 입력창 */}
+            <div className="p-2 rounded-lg border border-gray-200 bg-white flex flex-1">
+              <input
+                type="text"
+                name="q"
+                defaultValue={keyword}
+                placeholder="주문번호 / 회원명 검색"
+              />
+            </div>
 
+            <Button size="md" type="submit">
+              검색
+            </Button>
+          </form>
+        </Card>
+        {/* 팀 공용 Table 컴포넌트에 columns와 필터링된 주문 목록(filterOrders) 전달 */}
+        <Table
+          columns={columns}
+          data={filterOrders}
+          rowKey={(m) => m.id}
+          emptyMessage="등록된 주문이 없습니다."
+        />
         {/* 선택된 주문(selectedOrder)이 있을 때만 목록 하단에 주문 상세 패널을 조건부 렌더링 */}
         {selectedOrder && <OrderDetail order={selectedOrder} />}
       </section>
