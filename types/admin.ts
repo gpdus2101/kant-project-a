@@ -1,3 +1,5 @@
+import type { Order, OrderStatus } from "./order";
+
 export type Admin = {
   id: number;
   email: string;
@@ -10,5 +12,13 @@ export type Members = {
   email: string;
   name: string;
   phone: string;
+  created_at: Date;
+  address: string | null;
+};
+
+export type MemberOrder = {
+  id: number;
+  status: OrderStatus;
+  total_price: number;
   created_at: Date;
 };
