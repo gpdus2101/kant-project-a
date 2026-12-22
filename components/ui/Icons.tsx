@@ -38,3 +38,14 @@ export function BagIcon(props: IconProps) {
         </svg>
     );
 }
+
+/* 관리자 사이드바 로그아웃 아이콘 */
+export function LogoutIcon(props: IconProps) {
+    return (
+        <svg {...baseProps(props)}>
+            <path d="M9 21 H5 a2 2 0 0 1 -2 -2 V5 a2 2 0 0 1 2 -2 H9" />
+            <path d="M16 17 L21 12 L16 7" />
+            <path d="M21 12 H9" />
+        </svg>
+    );
+}
