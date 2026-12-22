@@ -2,6 +2,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Button from "@/components/ui/Button";
 
 type AdminFormProps = {
   action: (prev: string, formData: FormData) => Promise<string>;
@@ -11,7 +12,7 @@ export default function AdminLoginForm({ action }: AdminFormProps) {
   const [state, formAction, pending] = useActionState(action, "");
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="flex flex-col gap-4 text-left">
       <label>
         이메일{" "}
         <input
@@ -29,13 +30,9 @@ export default function AdminLoginForm({ action }: AdminFormProps) {
           className="border border-gray-300 rounded px-3 py-2 max-w-md w-full"
         />
       </label>
-      <button
-        type="submit"
-        disabled={pending}
-        className="border border-gray-200 rounded px-3 py-2 w-48"
-      >
+      <Button type="submit" disabled={pending} variant="primary">
         {pending ? "확인중..." : "확인"}
-      </button>
+      </Button>
       <p>{state}</p>
     </form>
   );
