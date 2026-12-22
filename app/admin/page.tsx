@@ -49,6 +49,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl text-bold">관리자 대시보드</h1>
+      {/* 로그아웃 버튼 */}
       <form action={logoutAdmin}>
         <button type="submit">로그아웃</button>
       </form>
