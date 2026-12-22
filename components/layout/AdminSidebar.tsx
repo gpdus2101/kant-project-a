@@ -33,24 +33,27 @@ export default function AdminSidebar() {
         return href === "/admin" ? pathname === href : pathname.startsWith(href);
     };
     return (
-        <div className="sticky top-0 h-screen self-start z-10 bg-white py-8 px-4 shadow-lg">
-            <Link href="/admin" className="font-bold px-3 text-lg">
-                KANT CAFE 관리자
+        <div className="sticky top-0 w-[200px] h-screen self-start z-10 bg-[#151821] py-7 px-3.5">
+            <Link href="/admin" className="block font-bold px-3 pb-6 text-lg text-white text-[17px]">
+                KANT CAFE <span className="font-light">관리자</span>
             </Link>
             <ul className="gnb mt-6">
                 {gnbItems.map((item, idx) => (
                     <li key={idx}>
                         <Link
                             href={item.href}
-                            className={`block w-51.75 p-3 leading-[1em] rounded-lg mb-1 hover:bg-slate-100 hover:font-bold duration-300 ease-in-out
-                            ${isActive(item.href) ? "bg-slate-100 font-bold" : ""}`}
+                            className={`block w-full py-2.5 px-3 leading-[1em] rounded-lg mb-1 text-[#B4BAC7] text-[14px] hover:text-white hover:bg-[#2A2F3B] hover:font-bold duration-300 ease-in-out
+                            ${isActive(item.href) ? "bg-[#2A2F3B] font-bold text-white" : ""}`}
                         >
                             {item.label}
                         </Link>
                     </li>
                 ))}
             </ul>
-            <Link href="/" className="flex items-center gap-1 text-sm mt-8 px-3">
+            <Link
+                href="/"
+                className="flex items-center gap-1 text-[13px] mt-5 px-3 py-2.5 text-[#8C93A3] hover:text-white duration-300 ease-in-out"
+            >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
