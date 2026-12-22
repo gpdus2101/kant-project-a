@@ -12,28 +12,28 @@ export default function AdminLoginForm({ action }: AdminFormProps) {
   const [state, formAction, pending] = useActionState(action, "");
 
   return (
-    <form action={formAction} className="flex flex-col gap-4 text-left">
-      <label>
+    <form action={formAction} className="flex flex-col gap-4 mx-auto max-w-xs">
+      <label className="flex flex-col gap-1">
         이메일{" "}
         <input
           name="email"
           required
-          className="border border-gray-300 rounded px-3 py-2 max-w-md w-full"
+          className="border border-gray-300 rounded px-3 py-2"
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1">
         비밀번호
         <input
           type="password"
           name="password"
           required
-          className="border border-gray-300 rounded px-3 py-2 max-w-md w-full"
+          className="border border-gray-300 rounded px-3 py-2 w-full"
         />
       </label>
       <Button type="submit" disabled={pending} variant="primary">
         {pending ? "확인중..." : "확인"}
       </Button>
-      <p>{state}</p>
+      {state && <p className="text-sm text-red-500">{state}</p>}
     </form>
   );
 }
