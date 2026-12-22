@@ -18,9 +18,18 @@ export default async function AdminDashboardMembersPage(
   return (
     <>
       <MemberTable members={members} />
-      <Form action="/admin/members">
-        <input name="q" placeholder="회원검색" />
-        <button type="submit">검색</button>
+      <Form action="/admin/members" className="flex gap-2">
+        <input
+          name="q"
+          placeholder="회원검색"
+          className="border border-gray-300 rounded px-3 py-2 max-w-md w-full"
+        />
+        <button
+          type="submit"
+          className="border border-gray-200 rounded px-3 py-2"
+        >
+          검색
+        </button>
       </Form>
     </>
   );
