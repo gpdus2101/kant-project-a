@@ -22,3 +22,9 @@ export type RecentOrder = {
 export type RecentOrderTableProps = {
   orders: RecentOrder[];
 };
+
+// 월별 통계 데이터 타입
+export type MonthlyStats = {
+  orderCount: number;
+  sales: number;
+};

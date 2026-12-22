@@ -9,6 +9,7 @@ import {
   getTodayOrderCount,
   getTotalSales,
   getRecentOrders,
+  getMonthlyStats,
 } from "@/lib/dashboard";
 import PageHeader from "@/components/admin/PageHeader";
 
@@ -23,14 +24,21 @@ async function DashboardStats() {
     redirect("/admin/login");
   }
   // 통계 및 최근 주문 데이터 동시 조회
-  const [memberCount, productCount, orderCount, totalSales, recentOrders] =
-    await Promise.all([
-      getMemberCount(),
-      getMenuCount(),
-      getTodayOrderCount(),
-      getTotalSales(),
-      getRecentOrders(),
-    ]);
+  const [
+    memberCount,
+    productCount,
+    orderCount,
+    totalSales,
+    recentOrders,
+    Monthlystats,
+  ] = await Promise.all([
+    getMemberCount(),
+    getMenuCount(),
+    getTodayOrderCount(),
+    getTotalSales(),
+    getRecentOrders(),
+    getMonthlyStats(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -39,6 +47,12 @@ async function DashboardStats() {
         <StatCard title="전체 메뉴 수" value={productCount} unit="개" />
         <StatCard title="오늘 주문 수" value={orderCount} unit="건" />
         <StatCard title="오늘 매출" value={totalSales} unit="원" />
+        <StatCard
+          title="이번 달 주문 수"
+          value={Monthlystats.orderCount}
+          unit="건"
+        />
+        <StatCard title="이번 달 매출" value={Monthlystats.sales} unit="원" />
       </div>
       <RecentOrderTable orders={recentOrders} />
     </div>
