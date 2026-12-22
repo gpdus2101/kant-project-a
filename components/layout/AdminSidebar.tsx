@@ -26,14 +26,15 @@ const gnbItems = [
     },
 ];
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ children }: { children?: React.ReactNode }) {
     const pathname = usePathname();
     const isActive = (href: string) => {
         // "/admin"은 정확히 일치할 때만, 나머지는 하위 경로 (/admin/...) 까지 active
         return href === "/admin" ? pathname === href : pathname.startsWith(href);
     };
+
     return (
-        <div className="sticky top-0 w-[200px] h-screen self-start z-10 bg-[#151821] py-7 px-3.5">
+        <div className="sticky top-0 flex flex-col w-[200px] h-screen self-start z-10 bg-[#151821] py-7 px-3.5">
             <Link href="/admin" className="block font-bold px-3 pb-6 text-lg text-white text-[17px]">
                 KANT CAFE <span className="font-light">관리자</span>
             </Link>
@@ -70,6 +71,9 @@ export default function AdminSidebar() {
                 </svg>
                 고객 화면으로
             </Link>
+
+            {/* 하단 관리자 정보 + 로그아웃 (서버 컴포넌트 AdminUserMenu가 들어옴) */}
+            {children}
         </div>
     );
 }
