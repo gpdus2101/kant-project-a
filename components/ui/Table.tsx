@@ -42,8 +42,17 @@ export default function Table<T>({ columns, data, rowKey, emptyMessage = "데이
                                 const content = value === null || value === undefined || value === "" ? "-" : value;
 
                                 return (
-                                    <td key={column.key} className={`p-3 cursor-pointer ${column.className ?? ""}`}>
-                                        {column.href ? <Link href={column.href(row)}>{content}</Link> : content}
+                                    <td key={column.key} className={`${column.href ? "" : "p-3"}`}>
+                                        {column.href ? (
+                                            <Link
+                                                href={column.href(row)}
+                                                className={`block p-3 cursor-pointer ${column.className ?? ""}`}
+                                            >
+                                                {content}
+                                            </Link>
+                                        ) : (
+                                            content
+                                        )}
                                     </td>
                                 );
                             })}
