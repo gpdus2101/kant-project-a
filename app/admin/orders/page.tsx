@@ -10,10 +10,17 @@ import { ORDER_STATUS_LABEL, OrderStatus } from "@/types/order";
 import OrderDetail from "@/components/admin/OrderDetail";
 import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
+import { redirect } from "next/navigation";
+import { isAdminLoggedIn } from "@/lib/dal";
 
 export default async function AdminDashboardOrderPage({
   searchParams,
 }: PageProps<"/admin/orders">) {
+  // 관리자 로그인 확인용
+  const loggedIn = await isAdminLoggedIn();
+  if (!loggedIn) {
+    redirect("/admin/login");
+  }
   // URL 쿼리(?status=paid&from=2026-12-01&to=2026-12-21&q=김철수 등)에서 필터 값들을 꺼낸다.
   // 모든 필터 조건을 URL에 두어 새로고침해도 선택한 탭과 검색 조건이 유지되도록 한다.
   const { status, q, from, to, orderId } = await searchParams;
