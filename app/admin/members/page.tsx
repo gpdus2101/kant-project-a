@@ -36,7 +36,7 @@ export default async function AdminDashboardMembersPage(
             )}
             <input
               name="q"
-              placeholder="회원검색"
+              placeholder="이름/이메일/휴대폰 검색"
               className="border border-gray-300 rounded px-3 py-2 max-w-md w-full"
             />
             <Button type="submit" variant="primary" className="shrink-0">
