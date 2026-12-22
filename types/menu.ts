@@ -2,7 +2,7 @@ export type Menu = {
     id: string; // 메뉴 고유 식별자
     name: string; // 메뉴명
     brand: string; // 프랜차이즈 브랜드명
-    category: string; // 메뉴 카테고리 (커피, 프라페, 버거, 사이드 등)
+    category: string[]; // 메뉴 카테고리 (예: ["커피", "콜드브루"])
     price: number; // 기본 판매가 (원)
     calories: number; // 1회 제공량 열량 (kcal)
     carbs_g: number; // 탄수화물 함량 (g)
