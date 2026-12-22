@@ -7,6 +7,7 @@
  */
 import { getOrders } from "@/lib/order";
 import { ORDER_STATUS_LABEL, OrderStatus } from "@/types/order";
+import { OrderItem } from "@/types/order";
 import Link from "next/link";
 
 export default async function AdminDashboardOrderPage({
@@ -107,13 +108,13 @@ export default async function AdminDashboardOrderPage({
               <td>{order.created_at.toLocaleString("ko-KR")}</td>
               {/* 주문자명 */}
               <td>{order.recipient_name}</td>
-              {/* 대표 메뉴 및 옵션 요약: 품목 수에 따라 0건("-"), 1건(메뉴명), 2건 이상(첫 메뉴 + 옵션 + "외 N건")으로 분기 표시 */}
+              {/* 대표 메뉴·옵션·수량 요약: 품목 수에 따라 0건("-"), 1건(메뉴명·옵션·수량), 2건 이상(첫 품목 + "외 N건")으로 분기 표시 */}
               <td>
                 {order.items.length === 0
                   ? "-"
                   : order.items.length === 1
-                    ? order.items[0].name
-                    : `${order.items[0].name} ${order.items[0].options.join(" ")} 외 ${order.items.length - 1}건 `}
+                    ? `${order.items[0].name} ${order.items[0].options.join(" ")} x ${order.items[0].quantity}`
+                    : `${order.items[0].name} ${order.items[0].options.join(" ")} x ${order.items[0].quantity} 외 ${order.items.length - 1}건 `}
               </td>
               {/* 결제 금액: 천 단위 콤마 포맷 적용 */}
               <td>₩{order.total_price.toLocaleString()}</td>
