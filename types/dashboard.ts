@@ -1,4 +1,5 @@
 // 관리자 대시보드 타입 정의
+import type { OrderStatus } from "@/types/order";
 
 // 통계 카드 Props
 export type StatCardProps = {
@@ -13,7 +14,7 @@ export type RecentOrder = {
   member_id: number;
   member_name: string;
   total_price: number;
-  status: string;
+  status: OrderStatus;
   created_at: Date;
 };
 
