@@ -10,6 +10,7 @@ import {
   getTotalSales,
   getRecentOrders,
 } from "@/lib/dashboard";
+import PageHeader from "@/components/admin/PageHeader";
 
 import StatCard from "@/components/admin/StatCard";
 import RecentOrderTable from "@/components/admin/RecentOrderTable";
@@ -47,7 +48,7 @@ async function DashboardStats() {
 export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl text-bold">관리자 대시보드</h1>
+      <PageHeader title="관리자 대시보드" />
 
       <Suspense fallback={<p>통계 불러오는 중...</p>}>
         <DashboardStats />
