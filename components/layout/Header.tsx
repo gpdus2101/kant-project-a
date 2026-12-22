@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { BagIcon, UserIcon } from "@/components/ui/Icons";
+import Logo from "@/components/ui/Logo";
 
 export default function Header() {
     const cartCount = 0; // 장바구니 임시 수량
 
     return (
-        <header className="fixed top-0 left-0 w-full bg-white shadow-md">
+        <header className="fixed top-0 left-0 z-100 w-full bg-white shadow-md">
             <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-                <Link href="/" className="font-bold">
-                    로고
+                <Link href="/" aria-label="반반 홈">
+                    <Logo width={60} />
                 </Link>
                 <nav aria-label="사용자 메뉴" className="flex items-center gap-3 text-[15px]">
                     <Link href="/login" className="font-medium">
