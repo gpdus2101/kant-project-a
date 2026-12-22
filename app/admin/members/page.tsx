@@ -5,7 +5,6 @@ import MemberTable from "@/components/admin/MemberTable";
 import Form from "next/form";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/admin/PageHeader";
-import Table, { type TableColumn } from "@/components/ui/Table";
 import type { Members } from "@/types/admin";
 
 export default async function AdminDashboardMembersPage(
@@ -41,64 +40,3 @@ export default async function AdminDashboardMembersPage(
     </div>
   );
 }
-
-// // 1) 컬럼 정의: 컴포넌트 바깥에 선언
-// const columns: TableColumn<Members>[] = [
-//   { key: "id", header: "ID", render: (m) => m.id },
-//   {
-//     key: "id",
-//     header: "회원번호",
-//     render: (m) => m.id,
-//     href: (m) => `/admin/members/${m.id}`,
-//   },
-//   { key: "name", header: "NAME", render: (m) => m.name },
-//   {
-//     key: "name",
-//     header: "이름",
-//     render: (m) => m.name,
-//     href: (m) => `/admin/members/${m.id}`,
-//   },
-//   { key: "email", header: "EMAIL", render: (m) => m.email },
-//   {
-//     key: "email",
-//     header: "이메일",
-//     render: (m) => m.email,
-//     href: (m) => `/admin/members/${m.id}`,
-//   },
-//   { key: "id", header: "ID", render: (m) => m.id },
-//   {
-//     key: "name",
-//     header: "이름",
-//     render: (m) => m.name,
-//     href: (m) => `/admin/members/${m.id}`,
-//   },
-//   { key: "id", header: "ID", render: (m) => m.id },
-//   {
-//     key: "name",
-//     header: "이름",
-//     render: (m) => m.name,
-//     href: (m) => `/admin/members/${m.id}`,
-//   },
-// ];
-
-// // 2) 페이지: PageHeader + Table
-// export default async function MenusPage() {
-//   const menus = await getMenus();
-
-//   return (
-//     <div className="w-full">
-//       <PageHeader
-//         title="메뉴 관리"
-//         count={menus.length}
-//         actions={<Button variant="primary">+ 메뉴 등록</Button>}
-//       />
-
-//       <Table
-//         columns={columns}
-//         data={menus}
-//         rowKey={(m) => m.id}
-//         emptyMessage="등록된 메뉴가 없습니다."
-//       />
-//     </div>
-//   );
-// }
