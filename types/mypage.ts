@@ -1,5 +1,6 @@
-// 마이페이지 회원정보 타입
+import type { OrderStatus } from "@/types/order";
 
+// 마이페이지 회원정보 타입
 export type MemberProfile = {
   id: number;
   email: string;
@@ -9,9 +10,22 @@ export type MemberProfile = {
 };
 
 // 회원정보 수정 타입
-
 export type UpdateMemberProfile = {
   name: string;
   phone: string | null;
   address: string | null;
+};
+
+// 회원정보 수정 결과 타입
+export type profileActionState = {
+  success: boolean;
+  message: string;
+};
+
+// 마이페이지 주문 내역 타입
+export type MyOrder = {
+  id: number;
+  total_price: number;
+  status: OrderStatus;
+  created_at: Date;
 };
