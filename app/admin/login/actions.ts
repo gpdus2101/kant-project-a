@@ -35,10 +35,17 @@ export async function checkAdmin(
   cookieStore.set("admin_session", "admin", {
     httpOnly: true,
     path: "/admin",
-    maxAge: 60 * 60,
+    maxAge: 60 * 60 * 24,
   });
 
   // 아무문제 없으면 관리자 메인 페이지로 리다이렉트
   revalidatePath("/admin");
   redirect("/admin");
+}
+
+// 로그아웃용 쿠키삭제 함수
+export async function logoutAdmin(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete({ name: "admin_session", path: "/admin" });
+  redirect("/admin/login");
 }
