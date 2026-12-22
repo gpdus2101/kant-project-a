@@ -33,7 +33,10 @@ export default function OrderDetail({ order }: { order: Order }) {
           <h3 className="mb-3 text-sm font-bold text-[#151821]">주문 메뉴</h3>
           <ul>
             {order.items.map((item) => (
-              <li key={item.id} className="py-2 first:pt-0">
+              <li
+                key={item.id}
+                className="py-2 first:pt-0 border-b border-[#e3e6ec]"
+              >
                 <div className="flex justify-between text-sm font-medium text-[#151821]">
                   <h3 className="mb-3 text-sm font-bold text-[#151821]">
                     {item.name} X {item.quantity}
@@ -89,12 +92,12 @@ export default function OrderDetail({ order }: { order: Order }) {
         </div>
       </div>
       {/* 하단 액션 버튼 영역 (추후 주문 상태 변경 폼 컴포넌트로 연결 예정) */}
-      <div className="flex justify-end gap-2 border-t border-[#e3e6ec] pt-4">
+      <div className="flex justify-end gap-2  pt-4">
         <Button size="md" type="button" variant="secondary">
           주문 취소
         </Button>
         <Button size="md" type="button" variant="primary">
-          다음 단계로 (제조 중)
+          다음 단계로 ({ORDER_STATUS_LABEL[order.status]})
         </Button>
       </div>
     </Card>

@@ -16,69 +16,7 @@ import { isAdminLoggedIn } from "@/lib/dal";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
 
-/**
- * 공용 <Table> 컴포넌트에 전달할 주문 목록 컬럼 정의 (TableColumn<Order>[])
- * - 각 객체 1개가 표의 세로 열 1개를 담당하며, render 함수로 셀에 표시할 값을 반환한다.
- */
-const columns: TableColumn<Order>[] = [
-  {
-    // 주문 고유 번호 열
-    key: "id",
-    header: "주문번호",
-    render: (m) => m.id,
-  },
-  {
-    // 주문 일시 열: Date 객체를 한국 날짜/시간 문자열로 변환
-    key: "created_at",
-    header: "주문일시",
-    render: (m) => m.created_at.toLocaleString("ko-KR"),
-  },
-  {
-    // 주문자(수령인) 이름 열
-    key: "recipient_name",
-    header: "주문자명",
-    render: (m) => m.recipient_name,
-  },
-  {
-    // 대표 메뉴·옵션·수량 요약 열: 품목 수(0건 / 1건 / 2건 이상)에 따라 분기 표시
-    key: "options",
-    header: "메뉴 · 옵션 ",
-    render: (m) => {
-      return m.items.length === 0
-        ? "-"
-        : m.items.length === 1
-          ? `${m.items[0].name} ${m.items[0].options.join(" ")} x ${m.items[0].quantity}`
-          : `${m.items[0].name} ${m.items[0].options.join(" ")} x ${m.items[0].quantity} 외 ${m.items.length - 1}건`;
-    },
-  },
-  {
-    // 총 결제 금액 열
-    key: "total_price",
-    header: "결제 금액",
-    render: (m) => m.total_price,
-  },
-  {
-    // 주문 상태 열: DB 영문 상태 코드를 한글 라벨로 변환하여 표시
-    key: "status",
-    header: "상태 변경",
-    render: (m) => ORDER_STATUS_LABEL[m.status],
-  },
-  {
-    // 하단 주문 상세 패널을 열기 위한 상세 버튼 열 (?orderId=주문번호 쿼리 전달)
-    key: "detail",
-    header: "",
-    render: (m) => (
-      <Link href={`/admin/orders?orderId=${m.id}`}>
-        <Button size="xs" variant="primary">
-          상세
-        </Button>
-      </Link>
-    ),
-    className: "text-center",
-  },
-];
-
-export default async function AdminDashboardOrderPage({
+export default async function AdminOrderPage({
   searchParams,
 }: PageProps<"/admin/orders">) {
   // 관리자 인증 가드: 쿠키로 로그인 여부를 확인하고, 미로그인 시 관리자 로그인 페이지로 리다이렉트
@@ -88,7 +26,7 @@ export default async function AdminDashboardOrderPage({
   }
   // URL 쿼리(?status=paid&from=2026-12-01&to=2026-12-21&q=김철수 등)에서 필터 값들을 꺼낸다.
   // 모든 필터 조건을 URL에 두어 새로고침해도 선택한 탭과 검색 조건이 유지되도록 한다.
-  const { status, q, from, to, orderId } = await searchParams;
+  const { status, q, from, to, orderId, page } = await searchParams;
 
   // searchParams 값은 string | string[] | undefined 타입이므로
   // 문자열일 때만 앞뒤 공백을 제거(.trim())하고, 없으면 빈 문자열("")로 안전하게 초기화한다.
@@ -134,6 +72,107 @@ export default async function AdminDashboardOrderPage({
     // 3가지 조건을 모두 만족하는 주문만 최종 목록에 남긴다.
     return matchesKeyword && matchesFrom && matchesTo;
   });
+
+  // --- 페이지네이션 계산 ---
+  // 한 페이지당 표시할 주문 개수
+  const PAGE_SIZE = 5;
+
+  // 전체 페이지 수 (소수점 올림으로 마지막 페이지까지 포함)
+  const totalPages = Math.ceil(filterOrders.length / PAGE_SIZE);
+
+  // URL의 page 쿼리가 없거나 0 이하·문자열 등 잘못된 값이면 안전하게 1페이지로 보정
+  const currentPage = Math.max(1, Number(page) || 1);
+
+  // 현재 페이지에서 잘라낼 배열의 시작 인덱스 (1페이지 → 0, 2페이지 → 5)
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+
+  // 필터링된 주문 중 현재 페이지에 해당하는 구간만 slice로 추출해 Table에 전달
+  const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
+
+  // 하단 페이지 번호 버튼 렌더링용 배열 생성 (예: totalPages=2 → [1, 2])
+  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+
+  /**
+   * 공용 <Table> 컴포넌트에 전달할 주문 목록 컬럼 정의 (TableColumn<Order>[])
+   * - 각 객체 1개가 표의 세로 열 1개를 담당하며, render 함수로 셀에 표시할 값을 반환한다.
+   */
+  const columns: TableColumn<Order>[] = [
+    {
+      // 주문 고유 번호 열
+      key: "id",
+      header: "주문번호",
+      render: (m) => m.id,
+    },
+    {
+      // 주문 일시 열: Date 객체를 한국 날짜/시간 문자열로 변환
+      key: "created_at",
+      header: "주문일시",
+      render: (m) => m.created_at.toLocaleString("ko-KR"),
+    },
+    {
+      // 주문자(수령인) 이름 열
+      key: "recipient_name",
+      header: "주문자명",
+      render: (m) => m.recipient_name,
+    },
+    {
+      // 대표 메뉴·옵션·수량 요약 열: 품목 수(0건 / 1건 / 2건 이상)에 따라 분기 표시
+      key: "options",
+      header: "메뉴 · 옵션 ",
+      render: (m) => {
+        return m.items.length === 0
+          ? "-"
+          : m.items.length === 1
+            ? `${m.items[0].name} ${m.items[0].options.join(" ")} x ${m.items[0].quantity}`
+            : `${m.items[0].name} ${m.items[0].options.join(" ")} x ${m.items[0].quantity} 외 ${m.items.length - 1}건`;
+      },
+    },
+    {
+      // 총 결제 금액 열
+      key: "total_price",
+      header: "결제 금액",
+      render: (m) => m.total_price,
+    },
+    {
+      // 주문 상태 열: DB 영문 상태 코드를 한글 라벨로 변환하여 표시
+      key: "status",
+      header: "상태 변경",
+      render: (m) => ORDER_STATUS_LABEL[m.status],
+    },
+    {
+      // 하단 주문 상세 패널을 열기 위한 상세 버튼 열 (?orderId=주문번호 쿼리 전달)
+      key: "detail",
+      header: "",
+      render: (m) => (
+        <Link href={buildOrdersUrl({ orderId: m.id })}>
+          <Button size="xs" variant="primary">
+            상세
+          </Button>
+        </Link>
+      ),
+      className: "text-center",
+    },
+  ];
+
+  /**
+   * 현재 적용된 필터(status, q, from, to)와 페이지 번호(page)를 유지한 채
+   * page 또는 orderId만 교체한 새 URL을 생성하는 도우미 함수.
+   * - 2페이지에서 상세 버튼을 눌러도 1페이지로 초기화되지 않도록 하기 위해 사용한다.
+   */
+  function buildOrdersUrl(next: { page?: number; orderId?: number }) {
+    const params = new URLSearchParams();
+    if (validStatus) params.set("status", validStatus);
+    if (keyword) params.set("q", keyword);
+    if (fromDate) params.set("from", fromDate);
+    if (toDate) params.set("to", toDate);
+
+    // 새 페이지 번호가 전달되면 그 값을, 아니면 현재 페이지 번호를 유지 (1페이지는 쿼리 생략)
+    const targetPage = next.page ?? currentPage;
+    if (targetPage > 1) params.set("page", String(targetPage));
+    if (next.orderId) params.set("orderId", String(next.orderId));
+
+    return `/admin/orders?${params.toString()}`;
+  }
 
   return (
     <>
@@ -207,13 +246,27 @@ export default async function AdminDashboardOrderPage({
             </Button>
           </form>
         </Card>
-        {/* 팀 공용 Table 컴포넌트에 columns와 필터링된 주문 목록(filterOrders) 전달 */}
+        {/* 팀 공용 Table 컴포넌트에 columns와 현재 페이지 구간(pagedOrders) 전달 */}
         <Table
           columns={columns}
-          data={filterOrders}
+          data={pagedOrders}
           rowKey={(m) => m.id}
           emptyMessage="등록된 주문이 없습니다."
         />
+
+        {/* 페이지네이션 버튼 목록: 현재 페이지는 primary(강조), 나머지는 secondary로 표시 */}
+        <nav className="flex justify-center gap-2">
+          {pageNumbers.map((pageNum) => (
+            <Link key={pageNum} href={buildOrdersUrl({ page: pageNum })}>
+              <Button
+                size="md"
+                variant={pageNum === currentPage ? "primary" : "secondary"}
+              >
+                {pageNum}
+              </Button>
+            </Link>
+          ))}
+        </nav>
         {/* 선택된 주문(selectedOrder)이 있을 때만 목록 하단에 주문 상세 패널을 조건부 렌더링 */}
         {selectedOrder && <OrderDetail order={selectedOrder} />}
       </section>
