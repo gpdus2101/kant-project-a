@@ -1,0 +1,34 @@
+# main 브랜치에 PR이 머지되면 Slack 채널에 "최신화하세요" 알림을 보냅니다.
+# 필요한 Secret: SLACK_WEBHOOK_URL (Slack Incoming Webhook 주소)
+name: Notify main updated
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+jobs:
+  notify:
+    # 머지 없이 닫힌 PR은 제외
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Slack message
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          text=$(printf '%s\n' \
+            "<!here> :rotating_light: *main 브랜치가 업데이트됐어요!*" \
+            "<${PR_URL}|#${PR_NUMBER} ${PR_TITLE}> (by ${PR_AUTHOR})" \
+            "" \
+            "작업 중인 브랜치에서 아래 명령어로 최신화해주세요 :point_down:" \
+            '```' \
+            'git fetch origin' \
+            'git merge origin/main' \
+            '```')
+          payload=$(jq -n --arg text "$text" '{text: $text}')
+          curl -sS --fail -X POST -H 'Content-type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL"
