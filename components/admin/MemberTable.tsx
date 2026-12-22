@@ -3,6 +3,13 @@
 import type { Members } from "@/types/admin";
 import Table, { type TableColumn } from "@/components/ui/Table";
 
+//   id: number;
+//   email: string;
+//   name: string;
+//   phone: string;
+//   created_at: Date;
+//   address: string | null;
+
 // 1) 컬럼 정의: 컴포넌트 바깥에 선언
 const columns: TableColumn<Members>[] = [
   {
@@ -33,6 +40,12 @@ const columns: TableColumn<Members>[] = [
     key: "created_at",
     header: "가입일",
     render: (m) => m.created_at.toISOString().slice(0, 10),
+    href: (m) => `/admin/members/${m.id}`,
+  },
+  {
+    key: "address",
+    header: "주소지",
+    render: (m) => m.address,
     href: (m) => `/admin/members/${m.id}`,
   },
 ];
