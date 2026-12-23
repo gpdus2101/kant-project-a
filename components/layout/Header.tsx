@@ -8,7 +8,7 @@ export default function Header() {
     return (
         <header className="fixed top-0 left-0 z-100 w-full bg-white shadow-md">
             <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-                <Link href="/" aria-label="반반 홈">
+                <Link href="/" aria-label="반반">
                     <Logo width={60} />
                 </Link>
                 <nav aria-label="사용자 메뉴" className="flex items-center gap-3 text-[15px]">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Logo from "@/components/ui/Logo";
 
 const gnbItems = [
     {
@@ -35,8 +36,9 @@ export default function AdminSidebar({ children }: { children?: React.ReactNode 
 
     return (
         <div className="sticky top-0 flex flex-col w-[200px] h-screen self-start z-10 bg-[#151821] py-7 px-3.5">
-            <Link href="/admin" className="block font-bold px-3 pb-6 text-lg text-white text-[17px]">
-                KANT CAFE <span className="font-light">관리자</span>
+            <Link href="/admin" aria-label="반반" className="flex items-center px-3 pb-6 gap-2">
+                <Logo width={30} version={2} />
+                <span className="font-light text-lg text-white text-[16px]">관리자</span>
             </Link>
             <ul className="gnb mt-6">
                 {gnbItems.map((item, idx) => (
