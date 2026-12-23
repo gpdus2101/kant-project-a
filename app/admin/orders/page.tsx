@@ -15,6 +15,7 @@ import { redirect } from "next/navigation";
 import { isAdminLoggedIn } from "@/lib/dal";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
+import OrderStatusForm from "@/components/admin/OrderStatusForm";
 
 export default async function AdminOrderPage({
   searchParams,
@@ -136,8 +137,14 @@ export default async function AdminOrderPage({
     {
       // 주문 상태 열: DB 영문 상태 코드를 한글 라벨로 변환하여 표시
       key: "status",
-      header: "상태 변경",
-      render: (m) => ORDER_STATUS_LABEL[m.status],
+      header: "상태 변경 (현재 → 다음 단계)",
+      render: (m) => (
+        <OrderStatusForm
+          key={`${m.id}-${m.status}`}
+          orderId={m.id}
+          currentStatus={m.status}
+        />
+      ),
     },
     {
       // 하단 주문 상세 패널을 열기 위한 상세 버튼 열 (?orderId=주문번호 쿼리 전달)
@@ -238,6 +245,7 @@ export default async function AdminOrderPage({
                 name="q"
                 defaultValue={keyword}
                 placeholder="주문번호 / 회원명 검색"
+                className="w-full outline-none text-sm"
               />
             </div>
 

@@ -9,10 +9,11 @@ import Button from "../ui/Button";
 import {
   Order,
   ORDER_STATUS_LABEL,
+  ORDER_STATUS_STYLE,
   ALLOWED_NEXT_STATUSES,
 } from "@/types/order";
 import Card from "../ui/Card";
-import OrderStatusForm from "./OrderStatusForm";
+import OrderForceStatusForm from "./OrderForceStatusForm";
 
 // type OrderDetailProps = {
 //   order: Order;
@@ -35,7 +36,9 @@ export default function OrderDetail({ order }: { order: Order }) {
         <h2 className="text-lg font-bold text-[#151821]">
           주문 상세 · {order.id}
         </h2>
-        <span className="rounded-full bg-gray-200 px-3 py-1 text-xs font-medium text-gary-600">
+        <span
+          className={`rounded-full border px-3 py-1 text-xs font-medium ${ORDER_STATUS_STYLE[order.status]}`}
+        >
           {ORDER_STATUS_LABEL[order.status]}
         </span>
       </header>
@@ -106,8 +109,8 @@ export default function OrderDetail({ order }: { order: Order }) {
         </div>
       </div>
       {/* 하단 주문 상태 변경 폼: key={order.id}를 주어 다른 주문 상세로 전환할 때 이전 상태 메시지(useActionState)를 초기화 */}
-      <OrderStatusForm
-        key={order.id}
+      <OrderForceStatusForm
+        key={`${order.id}-${order.status}`}
         orderId={order.id}
         currentStatus={order.status}
       />
