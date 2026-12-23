@@ -6,14 +6,28 @@
  * - 데이터 표시 전용이므로 서버 컴포넌트로 작성한다.
  */
 import Button from "../ui/Button";
-import { Order, ORDER_STATUS_LABEL } from "@/types/order";
+import {
+  Order,
+  ORDER_STATUS_LABEL,
+  ALLOWED_NEXT_STATUSES,
+} from "@/types/order";
 import Card from "../ui/Card";
+import OrderStatusForm from "./OrderStatusForm";
 
 // type OrderDetailProps = {
 //   order: Order;
 // };
 
 export default function OrderDetail({ order }: { order: Order }) {
+  // 현재 주문 상태에서 이동 가능한 다음 상태 목록 조회 (types/order.ts의 허용 규칙 참조)
+  const nextStatuses = ALLOWED_NEXT_STATUSES[order.status];
+
+  // 허용 목록에 "cancelled"가 포함되어 있을 때만 주문 취소 버튼 노출 (현재 paid 상태만 가능)
+  const canCancel = nextStatuses.includes("cancelled");
+
+  // "cancelled"를 제외한 다음 진행 단계 1개 추출 (완료·취소 상태면 undefined → 버튼 숨김)
+  const nextStep = nextStatuses.find((s) => s !== "cancelled");
+
   return (
     <Card className="flex flex-col gap-6">
       {/* 상단 헤더: 주문 상세 제목(#주문번호) 및 현재 주문 상태 배지 영역 */}
@@ -91,15 +105,12 @@ export default function OrderDetail({ order }: { order: Order }) {
           </ul>
         </div>
       </div>
-      {/* 하단 액션 버튼 영역 (추후 주문 상태 변경 폼 컴포넌트로 연결 예정) */}
-      <div className="flex justify-end gap-2  pt-4">
-        <Button size="md" type="button" variant="secondary">
-          주문 취소
-        </Button>
-        <Button size="md" type="button" variant="primary">
-          다음 단계로 ({ORDER_STATUS_LABEL[order.status]})
-        </Button>
-      </div>
+      {/* 하단 주문 상태 변경 폼: key={order.id}를 주어 다른 주문 상세로 전환할 때 이전 상태 메시지(useActionState)를 초기화 */}
+      <OrderStatusForm
+        key={order.id}
+        orderId={order.id}
+        currentStatus={order.status}
+      />
     </Card>
   );
 }
