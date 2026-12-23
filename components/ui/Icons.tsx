@@ -39,6 +39,25 @@ export function BagIcon(props: IconProps) {
     );
 }
 
+/* 검색 입력창 돋보기 아이콘 */
+export function SearchIcon(props: IconProps) {
+    return (
+        <svg {...baseProps(props)}>
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16 L20.5 20.5" />
+        </svg>
+    );
+}
+
+/* 셀렉트박스 화살표 아이콘 */
+export function ChevronDownIcon(props: IconProps) {
+    return (
+        <svg {...baseProps(props)}>
+            <path d="M6 9 L12 15 L18 9" />
+        </svg>
+    );
+}
+
 /* 관리자 사이드바 로그아웃 아이콘 */
 export function LogoutIcon(props: IconProps) {
     return (
