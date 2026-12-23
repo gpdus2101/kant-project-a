@@ -55,7 +55,23 @@ export const ORDER_STATUS_LABEL = {
   picked_up: "픽업 완료",
   cancelled: "주문 취소",
 };
+// 주문 상태별 색상 스타일 (배지·버튼 등에서 공통 사용)
+export const ORDER_STATUS_STYLE = {
+  paid: "bg-blue-50 text-blue-700 border-blue-200", // 주문 접수: 파랑
+  preparing: "bg-amber-50 text-amber-700 border-amber-200", // 음료 제조 중: 주황
+  ready: "bg-emerald-50 text-emerald-700 border-emerald-200", // 픽업 대기 중: 초록
+  picked_up: "bg-gray-100 text-gray-500 border-gray-200", // 픽업 완료: 회색
+  cancelled: "bg-red-50 text-red-600 border-red-200", // 주문 취소: 빨강
+};
 
+// 주문 상태별 텍스트 색상 (버튼 내부 라벨용)
+export const ORDER_STATUS_TEXT_COLOR = {
+  paid: "text-blue-600",
+  preparing: "text-amber-600",
+  ready: "text-emerald-600",
+  picked_up: "text-gray-500",
+  cancelled: "text-red-600",
+};
 /**
  * 현재 주문 상태에서 이동할 수 있는 다음 상태 규칙
  * - 단계를 건너뛰거나 완료·취소된 주문을 되돌리는 실수를 막기 위해 사용한다.

@@ -11,6 +11,7 @@ import { pool } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { isAdminLoggedIn } from "@/lib/dal";
 import { ALLOWED_NEXT_STATUSES, OrderStatus } from "@/types/order";
+import { ORDER_STATUS_LABEL } from "@/types/order";
 
 /**
  * [함수 역할]
@@ -64,5 +65,47 @@ export async function updateOrderStatus(
     // DB 연결 오류 등 예기치 못한 에러 발생 시 서버 로그를 남기고 사용자에게 안내 문구를 반환한다.
     console.error(`상태 변경 실패`, error);
     return `상태 변경 실패`;
+  }
+}
+
+/**
+ * [함수 역할]
+ * 관리자 주문 상세 패널(OrderForceStatusForm)에서 사용하는 강제 상태 변경 서버 액션.
+ * - 목록의 순차 변경(updateOrderStatus)과 달리, 오조작 복구·예외 취소 등을 위해
+ *   허용된 5개 OrderStatus 중 원하는 상태로 자유롭게 변경할 수 있다.
+ * - 단, 관리자 로그인 여부와 유효한 상태 코드 여부는 서버에서 반드시 검증한다.
+ */
+export async function forceUpdateOrderStatus(
+  _prev: string,
+  formData: FormData,
+): Promise<string> {
+  // 폼에서 전달받은 주문번호(id)와 드롭다운에서 선택한 목표 상태(nextStatus)를 꺼낸다.
+  const id = Number(formData.get("id"));
+  const nextStatus = String(formData.get("nextStatus"));
+
+  // 1단계(보안): 관리자 로그인 권한 재검사
+  if (!(await isAdminLoggedIn())) {
+    return "관리자 로그인이 필요합니다.";
+  }
+
+  // 2단계(유효성 검사): DB 제약조건에 정의된 5개 상태 코드 중 하나인지 확인
+  if (!(nextStatus in ORDER_STATUS_LABEL)) {
+    return "유효하지 않은 주문 상태입니다.";
+  }
+
+  try {
+    // 3단계(DB 수정): orders 테이블의 status를 선택한 상태로 업데이트
+    const result = await pool.query(
+      "UPDATE public.orders SET status = $1 WHERE id = $2",
+      [nextStatus, id],
+    );
+    if (result.rowCount === 0) return "주문을 찾을 수 없습니다.";
+
+    // 4단계(화면 갱신): /admin/orders 경로 캐시 무효화로 목록·상세 화면 즉시 반영
+    revalidatePath("/admin/orders");
+    return "주문 상태가 변경되었습니다.";
+  } catch (error) {
+    console.error("상태 강제 변경 실패", error);
+    return "상태 변경에 실패했습니다.";
   }
 }
