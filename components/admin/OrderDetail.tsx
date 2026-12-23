@@ -12,6 +12,7 @@ import {
   ALLOWED_NEXT_STATUSES,
 } from "@/types/order";
 import Card from "../ui/Card";
+import OrderStatusForm from "./OrderStatusForm";
 
 // type OrderDetailProps = {
 //   order: Order;
@@ -104,21 +105,12 @@ export default function OrderDetail({ order }: { order: Order }) {
           </ul>
         </div>
       </div>
-      {/* 하단 액션 버튼 영역: 현재 상태에서 허용된 버튼만 조건부 렌더링 (추후 상태 변경 폼으로 연결 예정) */}
-      <div className="flex justify-end gap-2  pt-4">
-        {/* 주문 취소가 허용된 상태(paid)일 때만 취소 버튼 표시 */}
-        {canCancel && (
-          <Button size="md" type="button" variant="secondary">
-            주문 취소
-          </Button>
-        )}
-        {/* 다음 진행 단계가 남아 있을 때만 해당 단계 한글 라벨과 함께 버튼 표시 */}
-        {nextStep && (
-          <Button size="md" type="button" variant="primary">
-            다음 단계로 ({ORDER_STATUS_LABEL[nextStep]})
-          </Button>
-        )}
-      </div>
+      {/* 하단 주문 상태 변경 폼: key={order.id}를 주어 다른 주문 상세로 전환할 때 이전 상태 메시지(useActionState)를 초기화 */}
+      <OrderStatusForm
+        key={order.id}
+        orderId={order.id}
+        currentStatus={order.status}
+      />
     </Card>
   );
 }

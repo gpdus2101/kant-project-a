@@ -51,7 +51,7 @@ export async function updateOrderStatus(
 
     // 4단계(DB 수정): 검증을 통과한 경우에만 orders 테이블의 status 컬럼을 새 상태로 업데이트한다.
     const result = await pool.query(
-      "UPDATE public.orders SET status = $1 id = $2",
+      "UPDATE public.orders SET status = $1 WHERE id = $2",
       [nextStatus, id],
     );
     if (result.rowCount === 0) return "주문을 찾을 수 없습니다.";
