@@ -22,7 +22,6 @@ export async function checkAdmin(
     const admin = results.rows[0];
 
     if (!admin) return "등록된 관리자 계정과 다릅니다.";
-    if (Number(admin.id) !== 999) return "관리자 id와 다릅니다.";
     if (admin.password !== adminPassword)
       return "등록된 관리자 계정과 다릅니다.";
   } catch (error) {
