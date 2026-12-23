@@ -10,7 +10,7 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
-    title: "KANT CAFE", // 임시
+    title: "banban coffee",
     description: "프랜차이즈 커스텀 메뉴 주문 사이트",
 };
 
