@@ -21,6 +21,8 @@ export default function Table<T>({ columns, data, rowKey, emptyMessage = "데이
         return <p className="py-8 text-center text-gray-500">{emptyMessage}</p>;
     }
 
+    const tdPadding = "px-3 py-1.5";
+
     return (
         <div className="overflow-x-auto rounded-lg border border-slate-200">
             <table className="w-full bg-white whitespace-nowrap text-left text-sm">
@@ -42,11 +44,11 @@ export default function Table<T>({ columns, data, rowKey, emptyMessage = "데이
                                 const content = value === null || value === undefined || value === "" ? "-" : value;
 
                                 return (
-                                    <td key={column.key} className={`${column.href ? "" : "p-3"}`}>
+                                    <td key={column.key} className={column.href ? "" : `${tdPadding} ${column.className ?? ""}`}>
                                         {column.href ? (
                                             <Link
                                                 href={column.href(row)}
-                                                className={`block p-3 cursor-pointer ${column.className ?? ""}`}
+                                                className={`block cursor-pointer ${tdPadding} ${column.className ?? ""}`}
                                             >
                                                 {content}
                                             </Link>

@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { pool } from "@/lib/db";
+import { getPaging, type PageParam } from "@/lib/paginate";
 import { Menu } from "@/types/menu";
 import { CATEGORIES, CategoryValue, SortValue } from "@/lib/menu-filters";
 
@@ -18,7 +19,7 @@ const ORDER_BY: Record<SortValue, string> = {
     price_asc: "price ASC, id DESC",
 };
 
-// 메뉴(상품) 목록 반환: 카테고리·검색어·정렬 조건이 있으면 적용
+// 사용자 메뉴 Data (카테고리·검색어·정렬 적용)
 export async function getMenus({ category = "all", keyword = "", sort = "recommended" }: MenuFilters = {}): Promise<
     Menu[]
 > {
@@ -46,7 +47,22 @@ export async function getMenus({ category = "all", keyword = "", sort = "recomme
     return result.rows;
 }
 
-// 특정 id의 데이터 반환
+// 관리자 메뉴 Data
+export async function getAdminMenus(page: PageParam) {
+    await connection();
+
+    const countResult = await pool.query("SELECT COUNT(*) AS count FROM public.products");
+    const paging = getPaging(Number(countResult.rows[0].count), page);
+
+    const result = await pool.query<Menu>("SELECT * FROM public.products ORDER BY id DESC LIMIT $1 OFFSET $2", [
+        paging.pageSize,
+        (paging.pageNo - 1) * paging.pageSize,
+    ]);
+
+    return { pagedItems: result.rows, paging };
+}
+
+// 메뉴 상세 Data (id로 1개 조회)
 export async function getMenu(id: number): Promise<Menu> {
     const result = await pool.query<Menu>("SELECT * FROM public.products WHERE id = $1", [id]);
     return result.rows[0];

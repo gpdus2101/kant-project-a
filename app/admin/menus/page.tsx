@@ -1,9 +1,10 @@
-import { getMenus } from "@/lib/menus";
+import { getAdminMenus } from "@/lib/menus";
 import type { Menu } from "@/types/menu";
 import Link from "next/link";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/admin/PageHeader";
+import Paging from "@/components/layout/Paging";
 import { isAdminLoggedIn } from "@/lib/dal";
 import { redirect } from "next/navigation";
 
@@ -67,23 +68,26 @@ const columns: TableColumn<Menu>[] = [
     },
 ];
 
-export default async function MenusPage() {
+export default async function MenusPage({ searchParams }: PageProps<"/admin/menus">) {
     const loggedIn = await isAdminLoggedIn();
     if (!loggedIn) {
         redirect("/admin/login");
     }
-    // 데이터 조회
-    const menus = await getMenus();
+
+    // 현재 페이지에 보여줄 메뉴만 조회
+    const { page } = await searchParams;
+    const { pagedItems, paging } = await getAdminMenus(page);
 
     return (
         <div className="w-full">
             <PageHeader
                 title="메뉴 관리"
-                count={menus.length}
+                count={paging.totalCount}
                 actions={<Button variant="primary">+ 메뉴 등록</Button>}
             />
 
-            <Table columns={columns} data={menus} rowKey={m => m.id} emptyMessage="등록된 메뉴가 없습니다." />
+            <Table columns={columns} data={pagedItems} rowKey={m => m.id} emptyMessage="등록된 메뉴가 없습니다." />
+            <Paging {...paging} />
         </div>
     );
 }
