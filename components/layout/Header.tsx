@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BagIcon, UserIcon } from "@/components/ui/Icons";
 import Logo from "@/components/ui/Logo";
+import UserMenu from "./UserMenu";
+import { Suspense } from "react";
 
 export default function Header() {
     const cartCount = 0; // 장바구니 임시 수량
@@ -12,9 +14,7 @@ export default function Header() {
                     <Logo width={60} />
                 </Link>
                 <nav aria-label="사용자 메뉴" className="flex items-center gap-3 text-[15px]">
-                    <Link href="/login" className="font-medium">
-                        로그인
-                    </Link>
+                    <Suspense fallback={null}> <UserMenu /> </Suspense>
                     <span className="w-px h-4.5 mx-1.5 bg-[#e2e2e2]" aria-hidden="true"></span>
 
                     <Link href="/mypage" aria-label="마이페이지">
