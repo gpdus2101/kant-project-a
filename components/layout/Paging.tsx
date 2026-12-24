@@ -3,8 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Button from "@/components/ui/Button";
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "@/components/ui/Icons";
+import { DEFAULT_PAGE_SIZE } from "@/lib/paginate";
 
-const DEFAULT_PAGE_SIZE = 10; // 한 페이지에 보여줄 데이터 수
 const PAGES_PER_SET = 5; // 한 번에 보여줄 페이지 번호 수
 
 type PagingProps = {
@@ -38,7 +38,7 @@ export default function Paging({ pageNo, pageSize = DEFAULT_PAGE_SIZE, totalCoun
     const btnClass = 'flex justify-center items-center w-10 h-10 px-0!';
 
     return (
-        <nav aria-label="페이지 이동" className="flex justify-center gap-2">
+        <nav aria-label="페이지 이동" className="flex justify-center gap-2 py-4">
             <Button aria-label="처음" disabled={currentPage === 1} className={btnClass} onClick={() => goToPage(1)}>
                 <ChevronsLeftIcon size={16} />
             </Button>

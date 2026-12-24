@@ -2,23 +2,35 @@
 
 import { connection } from "next/server";
 import { pool } from "@/lib/db";
+import { getPaging, type PageParam } from "@/lib/paginate";
 import { MemberOrder, Members } from "@/types/admin";
 import { cookies } from "next/headers";
 
-// 전체 회원 데이터를 서버로 부터 가져온다. (검색(q)이 있으면 검색어와 맞는 회원을, 없으면 전체회원을 가져온다.)
-export async function getMembers(q?: string): Promise<Members[]> {
+// 회원 목록에서 현재 페이지에 해당하는 회원만 가져온다. (검색어(q)가 있으면 검색어와 맞는 회원만 대상으로 한다.)
+export async function getMembers(q: string | undefined, page: PageParam) {
   await connection();
-  if (!q) {
-    const result = await pool.query<Members>(
-      "SELECT id, email, name, phone, created_at, address FROM public.members ORDER BY id DESC",
-    );
-    return result.rows;
-  }
-  const result = await pool.query<Members>(
-    "SELECT id, email, name, phone, created_at, address FROM public.members WHERE email ILIKE $1 OR name ILIKE $1 OR phone ILIKE $1 ORDER BY created_at DESC",
-    [`%${q}%`],
+
+  const where = q
+    ? "WHERE email ILIKE $1 OR name ILIKE $1 OR phone ILIKE $1"
+    : "";
+  const orderBy = q ? "created_at DESC, id DESC" : "id DESC";
+  const values = q ? [`%${q}%`] : [];
+
+  // 페이지 번호 계산에 필요한 전체 회원 수
+  const countResult = await pool.query(
+    `SELECT COUNT(*) AS count FROM public.members ${where}`,
+    values,
   );
-  return result.rows;
+  const paging = getPaging(Number(countResult.rows[0].count), page);
+
+  const result = await pool.query<Members>(
+    `SELECT id, email, name, phone, created_at, address FROM public.members ${where}
+     ORDER BY ${orderBy}
+     LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    [...values, paging.pageSize, (paging.pageNo - 1) * paging.pageSize],
+  );
+
+  return { pagedItems: result.rows, paging };
 }
 
 // 회원 데이터 가져오기
