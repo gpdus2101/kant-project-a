@@ -12,23 +12,23 @@ type UserSignupFormProps = {
 const inputClass =
   "h-11 w-full rounded-lg border border-[#D7DBE3] bg-white px-3.5 text-sm text-[#151821] placeholder:text-[#A0A6B3] outline-none duration-200 focus:border-(--color-main) focus:ring-2 focus:ring-(--color-main)/15";
 
-export default function LoginForm({ action }: UserSignupFormProps) {
+export default function SignupForm({ action }: UserSignupFormProps) {
   const [state, formAction, pending] = useActionState(action, "");
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
         <label
-          htmlFor="user-email"
+          htmlFor="userEmailSignup"
           className="text-sm font-medium text-[#151821]"
         >
           이메일
         </label>
         <input
-          id="user-email"
+          id="userEmailSignup"
           type="email"
           name="email"
-          autoComplete="username"
+          autoComplete="email"
           placeholder="user@example.com"
           required
           className={inputClass}
@@ -36,18 +36,86 @@ export default function LoginForm({ action }: UserSignupFormProps) {
       </div>
       <div className="flex flex-col gap-1.5">
         <label
-          htmlFor="user-password"
+          htmlFor="userPasswordSignup"
           className="text-sm font-medium text-[#151821]"
         >
           비밀번호
         </label>
         <input
-          id="user-password"
+          id="userPasswordSignup"
           type="password"
           name="password"
-          autoComplete="current-password"
+          autoComplete="new-password"
           placeholder="비밀번호를 입력하세요"
           required
+          className={inputClass}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="userPasswordConfirm"
+          className="text-sm font-medium text-[#151821]"
+        >
+          비밀번호 확인
+        </label>
+        <input
+          id="userPasswordConfirm"
+          type="password"
+          name="password-confirm"
+          autoComplete="new-password"
+          placeholder="같은 비밀번호를 입력하세요"
+          required
+          className={inputClass}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="userNameSignup"
+          className="text-sm font-medium text-[#151821]"
+        >
+          이름
+        </label>
+        <input
+          id="userNameSignup"
+          type="text"
+          name="name"
+          autoComplete="name"
+          placeholder="2~20자로 입력해 주세요"
+          required
+          minLength={2}
+          maxLength={20}
+          className={inputClass}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="userPhoneSignup"
+          className="text-sm font-medium text-[#151821]"
+        >
+          전화번호
+        </label>
+        <input
+          id="userPhoneSignup"
+          type="text"
+          name="phone"
+          autoComplete="tel"
+          placeholder="010-1234-5678"
+          className={inputClass}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="userAddressSignup"
+          className="text-sm font-medium text-[#151821]"
+        >
+          주소지
+        </label>
+        <input
+          id="userAddressSignup"
+          type="text"
+          name="address"
+          autoComplete="street-address"
+          placeholder="주소를 입력하세요"
           className={inputClass}
         />
       </div>
