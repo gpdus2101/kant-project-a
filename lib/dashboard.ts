@@ -3,7 +3,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { pool } from "@/lib/db";
-import type { RecentOrder, MonthlyStats } from "@/types/dashboard";
+import type { RecentOrder, MonthlyStats, DailyStats } from "@/types/dashboard";
 
 // 전체 회원 수 조회
 export async function getMemberCount(): Promise<number> {

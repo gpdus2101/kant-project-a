@@ -28,3 +28,15 @@ export type MonthlyStats = {
   orderCount: number;
   sales: number;
 };
+
+// 일별 주문 수 및 매출 데이터 타입
+export type DailyStats = {
+  date: string;
+  orderCount: number;
+  sales: number;
+};
+
+// 일별 통계차트 Props
+export type DailyStatsChartProps = {
+  data: DailyStats[];
+};
