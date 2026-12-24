@@ -1,0 +1,41 @@
+// 사용자 로그인 액션
+
+"use server";
+
+import { pool } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createSession, deleteSession } from "@/lib/session";
+
+export async function checkUser(
+  _prev: string,
+  formData: FormData,
+): Promise<string> {
+  const userEmail = String(formData.get("email")).trim();
+  const userPassword = String(formData.get("password"));
+
+  try {
+    const results = await pool.query(
+      "SELECT id, email, password FROM public.members WHERE email = $1",
+      [userEmail],
+    );
+    const user = results.rows[0];
+
+    if (!user) return "등록된 회원님의 계정과 다릅니다.";
+    if (user.password !== userPassword)
+      return "등록된 회원님의 계정과 다릅니다.";
+
+    await createSession(user.id);
+  } catch (error) {
+    console.error(error);
+    return "로그인에 실패했습니다.";
+  }
+
+  revalidatePath("/");
+  redirect("/");
+}
+
+export async function logoutUser(): Promise<void> {
+  await deleteSession();
+  redirect("/login");
+}
