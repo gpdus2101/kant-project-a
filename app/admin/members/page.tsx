@@ -2,6 +2,7 @@
 import { getMembers, isAdminLoggedIn } from "@/lib/dal";
 import { redirect } from "next/navigation";
 import MemberTable from "@/components/admin/MemberTable";
+import Paging from "@/components/layout/Paging";
 import Form from "next/form";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/admin/PageHeader";
@@ -18,12 +19,15 @@ export default async function AdminDashboardMembersPage(
 
   const query = await props.searchParams;
   const q = typeof query.q === "string" ? query.q : undefined;
-  const members = await getMembers(q);
+
+  // 현재 페이지에 보여줄 회원만 조회
+  const { pagedItems, paging } = await getMembers(q, query.page);
+
   return (
-    <div className="w-full">
+    <div className="w-full space-y-4">
       <PageHeader
         title="회원관리"
-        count={members.length}
+        count={paging.totalCount}
         actions={
           <Form action="/admin/members" className="flex gap-3">
             {q && (
@@ -47,7 +51,8 @@ export default async function AdminDashboardMembersPage(
           </Form>
         }
       />
-      <MemberTable members={members} />
+      <MemberTable members={pagedItems} />
+      <Paging {...paging} />
     </div>
   );
 }

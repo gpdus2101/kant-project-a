@@ -58,6 +58,44 @@ export function ChevronDownIcon(props: IconProps) {
     );
 }
 
+/* 페이징 처음(<<) 아이콘 */
+export function ChevronsLeftIcon(props: IconProps) {
+    return (
+        <svg {...baseProps(props)}>
+            <path d="M12 6 L6 12 L12 18" />
+            <path d="M18 6 L12 12 L18 18" />
+        </svg>
+    );
+}
+
+/* 페이징 이전(<) 아이콘 */
+export function ChevronLeftIcon(props: IconProps) {
+    return (
+        <svg {...baseProps(props)}>
+            <path d="M15 6 L9 12 L15 18" />
+        </svg>
+    );
+}
+
+/* 페이징 다음(>) 아이콘 */
+export function ChevronRightIcon(props: IconProps) {
+    return (
+        <svg {...baseProps(props)}>
+            <path d="M9 6 L15 12 L9 18" />
+        </svg>
+    );
+}
+
+/* 페이징 마지막(>>) 아이콘 */
+export function ChevronsRightIcon(props: IconProps) {
+    return (
+        <svg {...baseProps(props)}>
+            <path d="M6 6 L12 12 L6 18" />
+            <path d="M12 6 L18 12 L12 18" />
+        </svg>
+    );
+}
+
 /* 관리자 사이드바 로그아웃 아이콘 */
 export function LogoutIcon(props: IconProps) {
     return (

@@ -13,9 +13,11 @@ import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 import { redirect } from "next/navigation";
 import { isAdminLoggedIn } from "@/lib/dal";
+import { paginate } from "@/lib/paginate";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
 import OrderStatusForm from "@/components/admin/OrderStatusForm";
+import Paging from "@/components/layout/Paging";
 
 export default async function AdminOrderPage({
   searchParams,
@@ -74,24 +76,8 @@ export default async function AdminOrderPage({
     return matchesKeyword && matchesFrom && matchesTo;
   });
 
-  // --- 페이지네이션 계산 ---
-  // 한 페이지당 표시할 주문 개수
-  const PAGE_SIZE = 5;
-
-  // 전체 페이지 수 (소수점 올림으로 마지막 페이지까지 포함)
-  const totalPages = Math.ceil(filterOrders.length / PAGE_SIZE);
-
-  // URL의 page 쿼리가 없거나 0 이하·문자열 등 잘못된 값이면 안전하게 1페이지로 보정
-  const currentPage = Math.max(1, Number(page) || 1);
-
-  // 현재 페이지에서 잘라낼 배열의 시작 인덱스 (1페이지 → 0, 2페이지 → 5)
-  const startIndex = (currentPage - 1) * PAGE_SIZE;
-
-  // 필터링된 주문 중 현재 페이지에 해당하는 구간만 slice로 추출해 Table에 전달
-  const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
-
-  // 하단 페이지 번호 버튼 렌더링용 배열 생성 (예: totalPages=2 → [1, 2])
-  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+  // 필터링된 주문 중 현재 페이지에 보여줄 주문만 추출
+  const { pagedItems, paging } = paginate(filterOrders, page);
 
   /**
    * 공용 <Table> 컴포넌트에 전달할 주문 목록 컬럼 정의 (TableColumn<Order>[])
@@ -174,7 +160,7 @@ export default async function AdminOrderPage({
     if (toDate) params.set("to", toDate);
 
     // 새 페이지 번호가 전달되면 그 값을, 아니면 현재 페이지 번호를 유지 (1페이지는 쿼리 생략)
-    const targetPage = next.page ?? currentPage;
+    const targetPage = next.page ?? paging.pageNo;
     if (targetPage > 1) params.set("page", String(targetPage));
     if (next.orderId) params.set("orderId", String(next.orderId));
 
@@ -184,9 +170,9 @@ export default async function AdminOrderPage({
   return (
     <>
       <PageHeader title="주문 관리" />
-      <section className="space-y-4">
+      <section>
         {/* 상태별 필터 탭: Link로 URL 쿼리를 바꿔 서버 컴포넌트가 해당 상태만 다시 조회하도록 한다 */}
-        <Card>
+        <Card className="mb-4">
           <nav className="flex flex-wrap gap-2">
             <Link href="/admin/orders">
               <Button size="sm">전체</Button>
@@ -254,27 +240,18 @@ export default async function AdminOrderPage({
             </Button>
           </form>
         </Card>
-        {/* 팀 공용 Table 컴포넌트에 columns와 현재 페이지 구간(pagedOrders) 전달 */}
+
+        {/* 팀 공용 Table 컴포넌트에 columns와 현재 페이지 구간(pagedItems) 전달 */}
         <Table
           columns={columns}
-          data={pagedOrders}
+          data={pagedItems}
           rowKey={(m) => m.id}
           emptyMessage="등록된 주문이 없습니다."
         />
 
         {/* 페이지네이션 버튼 목록: 현재 페이지는 primary(강조), 나머지는 secondary로 표시 */}
-        <nav className="flex justify-center gap-2">
-          {pageNumbers.map((pageNum) => (
-            <Link key={pageNum} href={buildOrdersUrl({ page: pageNum })}>
-              <Button
-                size="md"
-                variant={pageNum === currentPage ? "primary" : "secondary"}
-              >
-                {pageNum}
-              </Button>
-            </Link>
-          ))}
-        </nav>
+        <Paging {...paging} resetParams={["orderId"]} />
+
         {/* 선택된 주문(selectedOrder)이 있을 때만 목록 하단에 주문 상세 패널을 조건부 렌더링 */}
         {selectedOrder && <OrderDetail order={selectedOrder} />}
       </section>
