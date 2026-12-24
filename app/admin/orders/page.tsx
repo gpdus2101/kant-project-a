@@ -16,6 +16,7 @@ import { isAdminLoggedIn } from "@/lib/dal";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
 import OrderStatusForm from "@/components/admin/OrderStatusForm";
+import Paging from "@/components/layout/Paging";
 
 export default async function AdminOrderPage({
   searchParams,
@@ -75,11 +76,7 @@ export default async function AdminOrderPage({
   });
 
   // --- 페이지네이션 계산 ---
-  // 한 페이지당 표시할 주문 개수
-  const PAGE_SIZE = 5;
-
-  // 전체 페이지 수 (소수점 올림으로 마지막 페이지까지 포함)
-  const totalPages = Math.ceil(filterOrders.length / PAGE_SIZE);
+  const PAGE_SIZE = 10;
 
   // URL의 page 쿼리가 없거나 0 이하·문자열 등 잘못된 값이면 안전하게 1페이지로 보정
   const currentPage = Math.max(1, Number(page) || 1);
@@ -89,9 +86,6 @@ export default async function AdminOrderPage({
 
   // 필터링된 주문 중 현재 페이지에 해당하는 구간만 slice로 추출해 Table에 전달
   const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
-
-  // 하단 페이지 번호 버튼 렌더링용 배열 생성 (예: totalPages=2 → [1, 2])
-  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
 
   /**
    * 공용 <Table> 컴포넌트에 전달할 주문 목록 컬럼 정의 (TableColumn<Order>[])
@@ -263,18 +257,8 @@ export default async function AdminOrderPage({
         />
 
         {/* 페이지네이션 버튼 목록: 현재 페이지는 primary(강조), 나머지는 secondary로 표시 */}
-        <nav className="flex justify-center gap-2">
-          {pageNumbers.map((pageNum) => (
-            <Link key={pageNum} href={buildOrdersUrl({ page: pageNum })}>
-              <Button
-                size="md"
-                variant={pageNum === currentPage ? "primary" : "secondary"}
-              >
-                {pageNum}
-              </Button>
-            </Link>
-          ))}
-        </nav>
+        <Paging pageNo={currentPage} totalCount={filterOrders.length} resetParams={["orderId"]} />
+
         {/* 선택된 주문(selectedOrder)이 있을 때만 목록 하단에 주문 상세 패널을 조건부 렌더링 */}
         {selectedOrder && <OrderDetail order={selectedOrder} />}
       </section>
