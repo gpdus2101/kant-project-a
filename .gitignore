@@ -52,3 +52,12 @@ next-env.d.ts
 
 # local reference folder
 /local-docs
+
+# agent rules
+# .agents/ 안티 그래비티 룰
+/.agents/
+
+# .claude/ Claude Code 룰
+/.claude/
+
+AGENTS.md
