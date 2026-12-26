@@ -12,6 +12,7 @@ import {
   getMonthlyStats,
 } from "@/lib/dashboard";
 import PageHeader from "@/components/admin/PageHeader";
+import Loading from "@/components/ui/Loading";
 
 import StatCard from "@/components/admin/StatCard";
 import RecentOrderTable from "@/components/admin/RecentOrderTable";
@@ -42,7 +43,7 @@ async function DashboardStats() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:gird-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard title="전체 회원 수" value={memberCount} unit="명" />
         <StatCard title="전체 메뉴 수" value={productCount} unit="개" />
         <StatCard title="오늘 주문 수" value={orderCount} unit="건" />
@@ -64,7 +65,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-6">
       <PageHeader title="관리자 대시보드" />
 
-      <Suspense fallback={<p>통계 불러오는 중...</p>}>
+      <Suspense fallback={<Loading message="통계를 불러오는 중입니다." />}>
         <DashboardStats />
       </Suspense>
     </div>
