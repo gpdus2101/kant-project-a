@@ -63,7 +63,9 @@ export async function getAdminMenus(page: PageParam) {
 }
 
 // 메뉴 상세 Data (id로 1개 조회)
-export async function getMenu(id: number): Promise<Menu> {
+export async function getMenu(id: number): Promise<Menu | undefined> {
+    await connection();
+
     const result = await pool.query<Menu>("SELECT * FROM public.products WHERE id = $1", [id]);
     return result.rows[0];
 }
