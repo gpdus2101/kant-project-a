@@ -7,7 +7,9 @@ import { getMenus } from "@/lib/menus";
 import { CATEGORIES, CategoryValue, parseCategory, parseSort, SORT_OPTIONS, SortValue } from "@/lib/menu-filters";
 import { Suspense } from "react";
 import Button from "@/components/ui/Button";
-import { ChevronDownIcon, SearchIcon } from "@/components/ui/Icons";
+import { SearchIcon } from "@/components/ui/Icons";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 
 type Filters = {
     category: CategoryValue;
@@ -120,37 +122,20 @@ async function MenuSection({ searchParams }: { searchParams: SearchParams }) {
                 <Form action="/" scroll={false} className="flex items-center gap-2">
                     {/* 검색해도 선택한 카테고리 유지 */}
                     {filters.category !== "all" && <input type="hidden" name="category" value={filters.category} />}
-                    {/* 검색 입력창: 아이콘 + input */}
-                    <label className="relative flex items-center">
-                        <span className="sr-only">메뉴 검색</span>
-                        <SearchIcon size={18} className="pointer-events-none absolute left-3.5 text-gray-400" />
-                        <input
-                            type="search"
-                            name="keyword"
-                            defaultValue={filters.keyword}
-                            className="h-10.5 w-70 rounded-lg border border-[#D7DBE3] bg-white pl-10 pr-3 text-[#151821] outline-none transition-colors placeholder:text-gray-400 hover:border-[#B9BFCC] focus:border-(--color-main) focus:ring-2 focus:ring-(--color-main)/15"
-                            placeholder="메뉴를 입력해주세요."
-                        />
-                    </label>
+                    <Input
+                        type="search"
+                        name="keyword"
+                        size="lg"
+                        aria-label="메뉴 검색"
+                        icon={<SearchIcon size={18} />}
+                        defaultValue={filters.keyword}
+                        placeholder="메뉴를 입력해주세요."
+                        className="w-70 shrink-0"
+                    />
                     <Button type="submit" className="h-10.5 px-5 text-base" variant="primary">
                         검색
                     </Button>
-                    {/* 정렬 셀렉트: 기본 스타일 제거(appearance-none) + 커스텀 화살표 */}
-                    <label className="relative flex items-center">
-                        <span className="sr-only">정렬 기준</span>
-                        <select
-                            name="sort"
-                            defaultValue={filters.sort}
-                            className="h-10.5 cursor-pointer appearance-none rounded-lg border border-[#D7DBE3] bg-white pl-4 pr-10 text-sm text-[#151821] outline-none transition-colors hover:border-[#B9BFCC] focus:border-(--color-main) focus:ring-2 focus:ring-(--color-main)/15"
-                        >
-                            {SORT_OPTIONS.map(s => (
-                                <option key={s.value} value={s.value}>
-                                    {s.label}
-                                </option>
-                            ))}
-                        </select>
-                        <ChevronDownIcon size={16} className="pointer-events-none absolute right-3.5 text-gray-500" />
-                    </label>
+                    <Select name="sort" size="lg" aria-label="정렬 기준" defaultValue={filters.sort} options={SORT_OPTIONS} />
                 </Form>
             </div>
 

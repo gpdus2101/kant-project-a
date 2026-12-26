@@ -11,13 +11,26 @@ import { Order, ORDER_STATUS_LABEL, OrderStatus } from "@/types/order";
 import OrderDetail from "@/components/admin/OrderDetail";
 import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
+import ResetLink from "@/components/admin/ResetLink";
 import { redirect } from "next/navigation";
 import { isAdminLoggedIn } from "@/lib/dal";
 import { paginate } from "@/lib/paginate";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
+import { SearchIcon } from "@/components/ui/Icons";
+import Input from "@/components/ui/Input";
 import OrderStatusForm from "@/components/admin/OrderStatusForm";
 import Paging from "@/components/layout/Paging";
+
+// 상태별 필터 탭 (status가 없으면 전체)
+const STATUS_TABS: { label: string; status?: OrderStatus }[] = [
+  { label: "전체" },
+  { label: "주문 접수", status: "paid" },
+  { label: "제조 중", status: "preparing" },
+  { label: "픽업 대기", status: "ready" },
+  { label: "픽업 완료", status: "picked_up" },
+  { label: "주문 취소", status: "cancelled" },
+];
 
 export default async function AdminOrderPage({
   searchParams,
@@ -179,70 +192,69 @@ export default async function AdminOrderPage({
         {/* 상태별 필터 탭: Link로 URL 쿼리를 바꿔 서버 컴포넌트가 해당 상태만 다시 조회하도록 한다 */}
         <Card className="mb-4">
           <nav className="flex flex-wrap gap-2">
-            <Link href="/admin/orders">
-              <Button size="sm">전체</Button>
-            </Link>
-            <Link href="/admin/orders?status=paid">
-              <Button size="sm">주문 접수</Button>
-            </Link>
-            <Link href="/admin/orders?status=preparing">
-              <Button size="sm">제조 중</Button>
-            </Link>
-            <Link href="/admin/orders?status=ready">
-              <Button size="sm">픽업 대기</Button>
-            </Link>
-            <Link href="/admin/orders?status=picked_up">
-              <Button size="sm">픽업 완료</Button>
-            </Link>
-            <Link href="/admin/orders?status=cancelled">
-              <Button size="sm">주문 취소</Button>
-            </Link>
+            {STATUS_TABS.map((tab) => {
+              const isActive = tab.status === validStatus;
+              return (
+                <Link
+                  key={tab.label}
+                  href={tab.status ? `/admin/orders?status=${tab.status}` : "/admin/orders"}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <Button size="sm" variant={isActive ? "primary" : "secondary"}>
+                    {tab.label}
+                  </Button>
+                </Link>
+              );
+            })}
           </nav>
 
           {/* 날짜 범위 및 주문번호·회원명 검색 폼: method="GET"으로 제출해 URL 쿼리를 갱신한다 */}
           <form
+            key={`${keyword}|${fromDate}|${toDate}`} // 초기화하면 입력창 값도 함께 비우기
             action="/admin/orders"
             method="GET"
             className="mt-3 flex items-center gap-2"
           >
             {/* 현재 선택된 상태 탭이 있을 때 검색해도 status 쿼리가 사라지지 않도록 hidden input으로 함께 전송 */}
-            <div className="p-2 rounded-lg border border-gray-200 bg-white">
-              {validStatus && (
-                <input
-                  type="hidden"
-                  name="status"
-                  value={validStatus}
-                  className="text-sm"
-                />
-              )}
-              {/* 조회 시작일 ~ 종료일 (defaultValue로 검색 후에도 선택한 날짜를 입력창에 유지) */}
-              <input
-                type="date"
-                name="from"
-                defaultValue={fromDate}
-                className="text-sm"
-              />
-              <input
-                type="date"
-                name="to"
-                defaultValue={toDate}
-                className="text-sm"
-              />
-            </div>
+            {validStatus && (
+              <input type="hidden" name="status" value={validStatus} />
+            )}
+            {/* 조회 시작일 ~ 종료일 (defaultValue로 검색 후에도 선택한 날짜를 입력창에 유지) */}
+            <Input
+              type="date"
+              name="from"
+              aria-label="조회 시작일"
+              defaultValue={fromDate}
+              className="w-40 shrink-0"
+            />
+            <span className="text-[#5E6472]">~</span>
+            <Input
+              type="date"
+              name="to"
+              aria-label="조회 종료일"
+              defaultValue={toDate}
+              className="w-40 shrink-0"
+            />
             {/* 주문번호 또는 회원명 검색어 입력창 */}
-            <div className="p-2 rounded-lg border border-gray-200 bg-white flex flex-1">
-              <input
-                type="text"
-                name="q"
-                defaultValue={keyword}
-                placeholder="주문번호 / 회원명 검색"
-                className="w-full outline-none text-sm"
-              />
-            </div>
+            <Input
+              type="search"
+              name="q"
+              aria-label="주문 검색"
+              icon={<SearchIcon size={18} />}
+              defaultValue={keyword}
+              placeholder="주문번호 / 회원명 검색"
+              className="min-w-0 flex-1"
+            />
 
             <Button size="md" type="submit">
               검색
             </Button>
+            {/* 날짜·검색어만 지우고 선택한 상태 탭은 유지 */}
+            {(keyword || fromDate || toDate) && (
+              <ResetLink
+                href={validStatus ? `/admin/orders?status=${validStatus}` : "/admin/orders"}
+              />
+            )}
           </form>
         </Card>
 

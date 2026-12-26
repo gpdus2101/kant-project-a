@@ -13,6 +13,10 @@ import { forceUpdateOrderStatus } from "@/app/admin/orders/actions";
 import { OrderStatus, ORDER_STATUS_LABEL } from "@/types/order";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
+import Select from "../ui/Select";
+
+// 드롭다운에 표시할 주문 상태 5개 (접수 → 취소 순서)
+const STATUS_OPTIONS = Object.entries(ORDER_STATUS_LABEL).map(([value, label]) => ({ value, label }));
 
 type OrderForceStatusFormProps = {
   orderId: number; // 상태를 변경할 대상 주문번호
@@ -59,19 +63,14 @@ export default function OrderForceStatusForm({
       <input type="hidden" name="id" value={orderId} />
 
       <div className="flex items-center gap-2">
-        {/* 5개 주문 상태 중 원하는 값을 선택하는 드롭다운 (hover·focus 강조 포함) */}
-        <select
+        {/* 5개 주문 상태 중 원하는 값을 선택하는 드롭다운 */}
+        <Select
           name="nextStatus"
+          aria-label="변경할 주문 상태"
           defaultValue={currentStatus}
           disabled={pending}
-          className="h-10 cursor-pointer rounded-lg border border-[#D7DBE3] bg-white px-3 text-sm text-[#151821] transition-colors duration-200 hover:border-[#2557D6] hover:bg-[#f8fafc] focus:border-[#2557D6] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <option value="paid">{ORDER_STATUS_LABEL.paid}</option>
-          <option value="preparing">{ORDER_STATUS_LABEL.preparing}</option>
-          <option value="ready">{ORDER_STATUS_LABEL.ready}</option>
-          <option value="picked_up">{ORDER_STATUS_LABEL.picked_up}</option>
-          <option value="cancelled">{ORDER_STATUS_LABEL.cancelled}</option>
-        </select>
+          options={STATUS_OPTIONS}
+        />
 
         {/* 선택한 상태로 강제 변경을 실행하는 제출 버튼 */}
         <Button type="submit" variant="primary" size="md" disabled={pending}>
