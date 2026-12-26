@@ -18,20 +18,21 @@ const columns: TableColumn<Menu>[] = [
         key: "price",
         header: "판매가",
         render: m => `${m.price.toLocaleString("ko-KR")}원`,
-        className: "text-right",
     },
     {
         key: "nutrition",
         header: "영양 정보 (kcal · 탄 / 단 / 지 / 당)",
         render: m => (
-            <div className="flex gap-2.5 items-center">
-                <div className="text-sm font-bold w-11">{m.calories}</div>
-                <div>
-                    {m.carbs_g} / {m.protein_g} / {m.fat_g} / {m.sugar_g}
-                </div>
+            // 값마다 너비를 고정해 자릿수가 달라도 행끼리 위치가 맞도록 한다
+            <div className="flex items-center justify-center">
+                <span className="w-12 shrink-0 text-sm font-bold">{m.calories}</span>
+                <span className="w-10 shrink-0">{m.carbs_g}</span>/
+                <span className="w-10 shrink-0">{m.protein_g}</span>/
+                <span className="w-10 shrink-0">{m.fat_g}</span>/
+                <span className="w-10 shrink-0">{m.sugar_g}</span>
             </div>
         ),
-        className: "text-right text-xs",
+        className: "text-xs",
     },
     {
         key: "sodium_mg",
@@ -42,7 +43,6 @@ const columns: TableColumn<Menu>[] = [
                 <span className="text-xs ml-1 text-[#5E6472]">mg</span>
             </>
         ),
-        className: "text-right",
     },
     {
         key: "caffeine_mg",
@@ -53,7 +53,6 @@ const columns: TableColumn<Menu>[] = [
                 <span className="text-xs ml-1 text-[#5E6472]">mg</span>
             </>
         ),
-        className: "text-right",
     },
     { key: "product_options", header: "커스텀 옵션", render: m => m.product_options?.join(", ") },
     {
@@ -64,7 +63,6 @@ const columns: TableColumn<Menu>[] = [
                 <Button size="xs">수정・삭제</Button>
             </div>
         ),
-        className: "text-center",
     },
 ];
 
