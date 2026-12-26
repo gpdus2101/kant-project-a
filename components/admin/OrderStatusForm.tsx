@@ -36,7 +36,7 @@ export default function OrderStatusForm({
   const nextStep = nextStatuses.find((s) => s !== "cancelled");
 
   return (
-    <form action={formAction} className="flex items-center">
+    <form action={formAction} className="flex items-center justify-center">
       {/* 서버 액션(formData.get("id"))으로 넘길 숨겨진 주문번호 */}
       <input type="hidden" name="id" value={orderId} />
 

@@ -2,7 +2,7 @@
  * [페이지 역할]
  * 관리자 주문 관리 화면 (/admin/orders)
  * - DB에서 주문 목록을 불러와 표로 보여주고, URL 쿼리(?status=...&from=...&to=...&q=...&orderId=...)로
- *   상태별 탭 필터, 날짜 범위 필터, 주문번호·회원명 검색, 하단 주문 상세 패널을 제공한다.
+ *   상태별 탭 필터, 날짜 범위 필터, 주문번호·회원명 검색, 목록 옆 주문 상세 패널을 제공한다.
  * - 서버 컴포넌트이므로 DB 조회 함수(getOrders)를 직접 await로 호출한다.
  */
 import Button from "@/components/ui/Button";
@@ -133,11 +133,11 @@ export default async function AdminOrderPage({
       ),
     },
     {
-      // 하단 주문 상세 패널을 열기 위한 상세 버튼 열 (?orderId=주문번호 쿼리 전달)
+      // 주문 상세 패널을 열기 위한 상세 버튼 열 (?orderId=주문번호 쿼리 전달)
       key: "detail",
       header: "",
       render: (m) => (
-        <Link href={buildOrdersUrl({ orderId: m.id })}>
+        <Link href={buildOrdersUrl({ orderId: m.id })} scroll={false}>
           <Button size="xs" variant="primary">
             상세
           </Button>
@@ -146,6 +146,11 @@ export default async function AdminOrderPage({
       className: "text-center",
     },
   ];
+
+  // 상세 패널이 열리면 테이블의 메뉴·결제 금액 숨김
+  const visibleColumns = selectedOrder
+    ? columns.filter((c) => c.key !== "options" && c.key !== "total_price")
+    : columns;
 
   /**
    * 현재 적용된 필터(status, q, from, to)와 페이지 번호(page)를 유지한 채
@@ -241,19 +246,32 @@ export default async function AdminOrderPage({
           </form>
         </Card>
 
-        {/* 팀 공용 Table 컴포넌트에 columns와 현재 페이지 구간(pagedItems) 전달 */}
-        <Table
-          columns={columns}
-          data={pagedItems}
-          rowKey={(m) => m.id}
-          emptyMessage="등록된 주문이 없습니다."
-        />
+        {/* 목록 + 상세 좌우 분할 */}
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+          <div className="min-w-0 xl:flex-1">
+            {/* 팀 공용 Table 컴포넌트에 columns와 현재 페이지 구간(pagedItems) 전달 */}
+            <Table
+              columns={visibleColumns}
+              data={pagedItems}
+              rowKey={(m) => m.id}
+              emptyMessage="등록된 주문이 없습니다."
+              rowClassName={(m) => (m.id === selectedOrder?.id ? "bg-blue-50" : "")}
+            />
 
-        {/* 페이지네이션 버튼 목록: 현재 페이지는 primary(강조), 나머지는 secondary로 표시 */}
-        <Paging {...paging} resetParams={["orderId"]} />
+            {/* 페이지네이션 버튼 목록: 현재 페이지는 primary(강조), 나머지는 secondary로 표시 */}
+            <Paging {...paging} resetParams={["orderId"]} />
+          </div>
 
-        {/* 선택된 주문(selectedOrder)이 있을 때만 목록 하단에 주문 상세 패널을 조건부 렌더링 */}
-        {selectedOrder && <OrderDetail order={selectedOrder} />}
+          {/* 선택된 주문 상세 */}
+          {selectedOrder && (
+            <aside
+              aria-label="주문 상세"
+              className="xl:sticky xl:top-6 xl:w-90 xl:shrink-0"
+            >
+              <OrderDetail order={selectedOrder} closeHref={buildOrdersUrl({})} />
+            </aside>
+          )}
+        </div>
       </section>
     </>
   );
