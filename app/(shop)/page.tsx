@@ -9,6 +9,7 @@ import { Suspense } from "react";
 import Button from "@/components/ui/Button";
 import { SearchIcon } from "@/components/ui/Icons";
 import Input from "@/components/ui/Input";
+import Loading from "@/components/ui/Loading";
 import Select from "@/components/ui/Select";
 
 type Filters = {
@@ -62,7 +63,7 @@ function MenuSectionSkeleton() {
                 </div>
                 <div className="h-10.5 w-100 rounded-lg bg-gray-100" />
             </div>
-            <p>메뉴 불러오는 중...</p>
+            <Loading message="메뉴를 불러오는 중입니다." />
         </>
     );
 }
@@ -142,7 +143,7 @@ async function MenuSection({ searchParams }: { searchParams: SearchParams }) {
             {/* Menu List: 필터가 바뀌면 key가 바뀌어 로딩 fallback을 다시 보여줌 */}
             <Suspense
                 key={`${filters.category}-${filters.keyword}-${filters.sort}`}
-                fallback={<p>메뉴 불러오는 중...</p>}
+                fallback={<Loading message="메뉴를 불러오는 중입니다." />}
             >
                 <MenuList {...filters} />
             </Suspense>
