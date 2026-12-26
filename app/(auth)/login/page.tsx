@@ -5,6 +5,7 @@ import { isUserLoggedIn } from "@/lib/auth";
 import LoginForm from "@/components/auth/LoginForm";
 import Card from "@/components/ui/Card";
 import Logo from "@/components/ui/Logo";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function AuthLoginPage() {
@@ -12,7 +13,7 @@ export default async function AuthLoginPage() {
   if (loggedIn) redirect("/");
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] w-full items-center justify-center">
+    <div className="flex min-h-[calc(100vh-128px)] w-full flex-1 items-center justify-center">
       <Card className="w-full max-w-sm px-8 py-10 shadow-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <Logo width={56} />
@@ -26,6 +27,15 @@ export default async function AuthLoginPage() {
           </div>
         </div>
         <LoginForm action={checkUser} />
+        <p className="mt-6 text-center text-sm text-[#5E6472]">
+          아직 회원이 아니신가요?{" "}
+          <Link
+            href="/signup"
+            className="font-medium text-(--color-main) hover:underline"
+          >
+            회원가입
+          </Link>
+        </p>
       </Card>
     </div>
   );
