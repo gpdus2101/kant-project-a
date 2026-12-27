@@ -1,4 +1,4 @@
-// 회원 로그인 쿠키 확인용 함수
+// 회원, 관리자 세션 쿠키(JWT) 생성, 검증, 삭제 함수
 
 import "server-only";
 import { cookies } from "next/headers";
@@ -15,7 +15,9 @@ if (!secretKey)
 // jose는 문자열이 아닌 바이트 배열(Uint8Array) 키를 받으므로 변환한다.
 const encodedKey = new TextEncoder().encode(secretKey);
 
-async function encrypt(payload: { userId: number }): Promise<string> {
+async function encrypt(
+  payload: { userId: number } | { adminId: number },
+): Promise<string> {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -56,4 +58,29 @@ export async function getSessionUserId(): Promise<number | undefined> {
   const payload = await decrypt(session.value);
   if (typeof payload?.userId !== "number") return undefined;
   return payload.userId;
+}
+
+// JWT 관리자용 함수 추가
+export async function createAdminSession(adminId: number): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set("admin_session", await encrypt({ adminId }), {
+    httpOnly: true,
+    path: "/admin",
+    maxAge: 60 * 60 * 24,
+    sameSite: "lax",
+  });
+}
+
+export async function deleteAdminSession(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete({ name: "admin_session", path: "/admin" });
+}
+
+export async function getSessionAdminId(): Promise<number | undefined> {
+  const cookieStore = await cookies();
+  const adminSession = cookieStore.get("admin_session");
+  if (!adminSession) return undefined;
+  const payload = await decrypt(adminSession.value);
+  if (typeof payload?.adminId !== "number") return undefined;
+  return payload.adminId;
 }
