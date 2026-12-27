@@ -1,4 +1,5 @@
 import OrderList from "@/components/mypage/OrderList";
+import { requireUserId } from "@/lib/auth";
 import type { MyOrder } from "@/types/mypage";
 
 // 화면 확인용 임시 데이터
@@ -17,7 +18,9 @@ const testOrders: MyOrder[] = [
   },
 ];
 
-export default function MyOrdersPage() {
+export default async function MyOrdersPage() {
+  await requireUserId();
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">주문 내역</h1>

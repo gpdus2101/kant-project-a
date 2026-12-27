@@ -9,6 +9,19 @@ export const CATEGORIES = [
     { value: "ade", label: "에이드/주스", dbValue: "에이드" },
 ] as const;
 
+// 메뉴 등록·수정용 카테고리 [대분류, 소분류]
+export const MENU_CATEGORIES: readonly string[][] = [
+    ["커피", "아메리카노·콜드브루"],
+    ["커피", "라떼"],
+    ["음료", "라떼"],
+    ["음료", "밀크티"],
+    ["티", "차"],
+    ["에이드·주스", "에이드"],
+    ["에이드·주스", "주스"],
+    ["프라페·스무디", "프라페"],
+    ["프라페·스무디", "스무디"],
+];
+
 export type CategoryValue = (typeof CATEGORIES)[number]["value"];
 
 export const SORT_OPTIONS = [

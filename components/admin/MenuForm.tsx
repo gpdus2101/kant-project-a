@@ -1,1 +1,182 @@
-// 메뉴 등록과 수정에서 재사용할 폼으로, 브랜드·카테고리·메뉴명·가격·설명·이미지·영양성분 입력 및 검증 결과를 표시한다.
+// 메뉴 등록·수정 폼
+"use client";
+
+import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { createMenu, deleteMenu, updateMenu } from "@/app/admin/menus/actions";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import Modal from "@/components/ui/Modal";
+import Select from "@/components/ui/Select";
+import { MENU_CATEGORIES } from "@/lib/menu-filters";
+import { TEMP_OPTION_LABEL, type Menu, type MenuField } from "@/types/menu";
+
+const CATEGORY_OPTIONS = [
+    { value: "", label: "선택" },
+    ...MENU_CATEGORIES.map(c => ({ value: c.join("/"), label: c.join(" / ") })),
+];
+
+const TEMP_OPTIONS = [
+    { value: "", label: "선택" },
+    ...Object.entries(TEMP_OPTION_LABEL).map(([value, label]) => ({ value, label })),
+];
+
+const NUTRITION_FIELDS = [
+    { name: "calories", label: "열량 (kcal)", step: 1 },
+    { name: "carbs_g", label: "탄수화물 (g)", step: 0.1 },
+    { name: "protein_g", label: "단백질 (g)", step: 0.1 },
+    { name: "fat_g", label: "지방 (g)", step: 0.1 },
+    { name: "sugar_g", label: "당류 (g)", step: 0.1 },
+    { name: "sodium_mg", label: "나트륨 (mg)", step: 0.1 },
+    { name: "caffeine_mg", label: "카페인 (mg)", step: 0.1 },
+] as const;
+
+type MenuFormProps = {
+    menu?: Menu; // 있으면 수정, 없으면 등록
+    closeHref: string; // 삭제 후 이동할 주소
+};
+
+// 다른 화면에 다녀와도 이전 입력값이 남지 않도록 key로 초기화
+export default function MenuForm(props: MenuFormProps) {
+    const { bfcacheId } = useRouter();
+    return <MenuFormBody key={`${props.menu?.id ?? "new"}-${bfcacheId}`} {...props} />;
+}
+
+function MenuFormBody({ menu, closeHref }: MenuFormProps) {
+    const router = useRouter();
+    const [state, formAction, saving] = useActionState(menu ? updateMenu.bind(null, menu.id) : createMenu, {
+        message: "",
+        errors: {},
+    });
+    const [deleting, startDelete] = useTransition();
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
+    const pending = saving || deleting;
+
+    // 검증 오류 시 입력값이 유지되도록 직접 실행
+    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        setDeleteError("");
+        startTransition(() => formAction(formData));
+    };
+
+    const handleDelete = () => {
+        if (!menu) return;
+        startDelete(async () => {
+            const error = await deleteMenu(menu.id);
+            if (error) {
+                setDeleteError(error);
+                setConfirmOpen(false);
+            } else {
+                router.replace(closeHref, { scroll: false });
+            }
+        });
+    };
+
+    const fieldProps = (name: MenuField) => ({ name, error: state.errors[name] });
+    const message = deleteError || state.message;
+
+    return (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <Input {...fieldProps("name")} label="메뉴명" defaultValue={menu?.name} required />
+            <Input {...fieldProps("brand")} label="브랜드" defaultValue={menu?.brand} required />
+
+            <div>
+                <Select
+                    name="category"
+                    label="카테고리"
+                    options={CATEGORY_OPTIONS}
+                    defaultValue={menu?.category.join("/") ?? ""}
+                    required
+                />
+                {state.errors.category && <p className="mt-1.5 text-xs text-red-600">{state.errors.category}</p>}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+                <Input
+                    {...fieldProps("price")}
+                    label="판매가 (원)"
+                    type="number"
+                    min={0}
+                    defaultValue={menu?.price}
+                    required
+                />
+                <div>
+                    <Select
+                        name="temp_option"
+                        label="온도"
+                        options={TEMP_OPTIONS}
+                        defaultValue={menu?.temp_option ?? ""}
+                        required
+                    />
+                    {state.errors.temp_option && (
+                        <p className="mt-1.5 text-xs text-red-600">{state.errors.temp_option}</p>
+                    )}
+                </div>
+            </div>
+
+            <fieldset className="border-t border-[#e3e6ec] pt-4">
+                <legend className="sr-only">영양 정보</legend>
+                <div className="grid grid-cols-2 gap-3">
+                    {NUTRITION_FIELDS.map(({ name, label, step }) => (
+                        <Input
+                            key={name}
+                            {...fieldProps(name)}
+                            label={label}
+                            type="number"
+                            min={0}
+                            step={step}
+                            defaultValue={menu?.[name]}
+                            required
+                        />
+                    ))}
+                </div>
+            </fieldset>
+
+            <div className="flex flex-col gap-4 border-t border-[#e3e6ec] pt-4">
+                <Input
+                    {...fieldProps("image_url")}
+                    label="이미지 URL (선택)"
+                    placeholder="https://"
+                    defaultValue={menu?.image_url ?? ""}
+                />
+                <Input
+                    {...fieldProps("source_url")}
+                    label="출처 URL (선택)"
+                    placeholder="https://"
+                    defaultValue={menu?.source_url ?? ""}
+                />
+            </div>
+
+            <p role="status" className="text-right text-xs text-[#5E6472] empty:hidden">
+                {message}
+            </p>
+
+            <div className="flex justify-end gap-2">
+                {menu && (
+                    <Button className="text-red-600!" disabled={pending} onClick={() => setConfirmOpen(true)}>
+                        삭제
+                    </Button>
+                )}
+                <Button type="submit" variant="primary" disabled={pending}>
+                    {saving ? "저장 중..." : menu ? "수정" : "등록"}
+                </Button>
+            </div>
+
+            {menu && (
+                <Modal
+                    open={confirmOpen}
+                    title="메뉴를 삭제할까요?"
+                    confirmText={deleting ? "삭제 중..." : "삭제"}
+                    pending={deleting}
+                    onConfirm={handleDelete}
+                    onClose={() => setConfirmOpen(false)}
+                >
+                    &lsquo;{menu.name}&rsquo; 메뉴가 삭제되며 되돌릴 수 없습니다. 회원 장바구니에 담긴 메뉴도 함께
+                    삭제됩니다.
+                </Modal>
+            )}
+        </form>
+    );
+}
