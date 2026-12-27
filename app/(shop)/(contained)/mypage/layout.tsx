@@ -1,25 +1,20 @@
-// 마이페이지 공통 레이아웃으
+import MypageNav from '@/components/mypage/MypageNav';
 
-import Link from "next/link";
-
-export default function ShopMypageLayout({ children }: LayoutProps<"/mypage">) {
+// 마이페이지 공통 레이아웃
+export default function ShopMypageLayout({ children }: LayoutProps<'/mypage'>) {
   return (
-    <div>
-      <aside>
-        <h2>마이페이지</h2>
+    <div className="mx-auto max-w-5xl py-8">
+      <div className="flex flex-col gap-8 md:flex-row">
+        {/* 마이페이지 사이드 메뉴 */}
+        <aside className="w-full shrink-0 md:w-48">
+          <h2 className="mb-5 text-xl font-bold">마이페이지</h2>
 
-        <nav>
-          <ul>
-            <li>
-              <Link href="/mypage">회원정보</Link>
-            </li>
-            <li>
-              <Link href="/mypage/orders">주문 내역</Link>
-            </li>
-          </ul>
-        </nav>
-      </aside>
-      <div>{children}</div>
+          <MypageNav />
+        </aside>
+
+        {/* 페이지별 콘텐츠 */}
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
     </div>
   );
 }

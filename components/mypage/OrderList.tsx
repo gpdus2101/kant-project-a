@@ -1,7 +1,8 @@
-import Link from "next/link";
-import Card from "@/components/ui/Card";
-import type { MyOrder } from "@/types/mypage";
-import { ORDER_STATUS_LABEL } from "@/types/order";
+import Link from 'next/link';
+import Card from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
+import type { MyOrder } from '@/types/mypage';
+import { ORDER_STATUS_LABEL, ORDER_STATUS_BADGE_COLOR } from '@/types/order';
 
 type OrderListProps = {
   orders: MyOrder[];
@@ -26,22 +27,22 @@ export default function OrderList({ orders }: OrderListProps) {
           <div className="flex items-center justify-between">
             <h3 className="font-bold">주문번호 #{order.id}</h3>
 
-            <span className="text-sm font-medium text-gray-600">
+            <Badge color={ORDER_STATUS_BADGE_COLOR[order.status]}>
               {ORDER_STATUS_LABEL[order.status]}
-            </span>
+            </Badge>
           </div>
 
           {/* 주문일시 */}
           <p className="mt-2 text-sm text-gray-500">
-            {order.created_at.toLocaleString("ko-KR", {
-              timeZone: "Asia/Seoul",
+            {order.created_at.toLocaleString('ko-KR', {
+              timeZone: 'Asia/Seoul',
             })}
           </p>
 
           {/* 주문 금액 및 상세보기 */}
           <div className="mt-4 flex items-center justify-between border-t pt-4">
             <p className="text-lg font-bold">
-              {order.total_price.toLocaleString("ko-KR")}원
+              {order.total_price.toLocaleString('ko-KR')}원
             </p>
 
             <Link
