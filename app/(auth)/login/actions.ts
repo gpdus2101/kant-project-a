@@ -37,5 +37,5 @@ export async function checkUser(
 
 export async function logoutUser(): Promise<void> {
   await deleteSession();
-  redirect("/login");
+  redirect("/");
 }
