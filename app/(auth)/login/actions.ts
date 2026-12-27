@@ -32,10 +32,10 @@ export async function checkUser(
   }
 
   revalidatePath("/");
-  redirect("/");
+  redirect("/home");
 }
 
 export async function logoutUser(): Promise<void> {
   await deleteSession();
-  redirect("/login");
+  redirect("/home");
 }
