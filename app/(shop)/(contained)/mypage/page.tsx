@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ProfileForm from "@/components/mypage/ProfileForm";
+import { requireUserId } from "@/lib/auth";
 import type { MemberProfile } from "@/types/mypage";
 
 // 화면 확인용 임시 데이터
@@ -11,7 +12,9 @@ const testMember: MemberProfile = {
   address: "서울특별시",
 };
 
-export default function ShopMypagePage() {
+export default async function ShopMypagePage() {
+  await requireUserId();
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">마이페이지</h1>

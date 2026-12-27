@@ -2,7 +2,7 @@
  * [페이지 역할]
  * 관리자 주문 관리 화면 (/admin/orders)
  * - DB에서 주문 목록을 불러와 표로 보여주고, URL 쿼리(?status=...&from=...&to=...&q=...&orderId=...)로
- *   상태별 탭 필터, 날짜 범위 필터, 주문번호·회원명 검색, 하단 주문 상세 패널을 제공한다.
+ *   상태별 탭 필터, 날짜 범위 필터, 주문번호·회원명 검색, 목록 옆 주문 상세 패널을 제공한다.
  * - 서버 컴포넌트이므로 DB 조회 함수(getOrders)를 직접 await로 호출한다.
  */
 import Button from "@/components/ui/Button";
@@ -11,13 +11,26 @@ import { Order, ORDER_STATUS_LABEL, OrderStatus } from "@/types/order";
 import OrderDetail from "@/components/admin/OrderDetail";
 import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
+import ResetLink from "@/components/admin/ResetLink";
 import { redirect } from "next/navigation";
 import { isAdminLoggedIn } from "@/lib/dal";
 import { paginate } from "@/lib/paginate";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
+import { SearchIcon } from "@/components/ui/Icons";
+import Input from "@/components/ui/Input";
 import OrderStatusForm from "@/components/admin/OrderStatusForm";
 import Paging from "@/components/layout/Paging";
+
+// 상태별 필터 탭 (status가 없으면 전체)
+const STATUS_TABS: { label: string; status?: OrderStatus }[] = [
+  { label: "전체" },
+  { label: "주문 접수", status: "paid" },
+  { label: "제조 중", status: "preparing" },
+  { label: "픽업 대기", status: "ready" },
+  { label: "픽업 완료", status: "picked_up" },
+  { label: "주문 취소", status: "cancelled" },
+];
 
 export default async function AdminOrderPage({
   searchParams,
@@ -133,11 +146,11 @@ export default async function AdminOrderPage({
       ),
     },
     {
-      // 하단 주문 상세 패널을 열기 위한 상세 버튼 열 (?orderId=주문번호 쿼리 전달)
+      // 주문 상세 패널을 열기 위한 상세 버튼 열 (?orderId=주문번호 쿼리 전달)
       key: "detail",
       header: "",
       render: (m) => (
-        <Link href={buildOrdersUrl({ orderId: m.id })}>
+        <Link href={buildOrdersUrl({ orderId: m.id })} scroll={false}>
           <Button size="xs" variant="primary">
             상세
           </Button>
@@ -146,6 +159,11 @@ export default async function AdminOrderPage({
       className: "text-center",
     },
   ];
+
+  // 상세 패널이 열리면 테이블의 메뉴·결제 금액 숨김
+  const visibleColumns = selectedOrder
+    ? columns.filter((c) => c.key !== "options" && c.key !== "total_price")
+    : columns;
 
   /**
    * 현재 적용된 필터(status, q, from, to)와 페이지 번호(page)를 유지한 채
@@ -174,86 +192,98 @@ export default async function AdminOrderPage({
         {/* 상태별 필터 탭: Link로 URL 쿼리를 바꿔 서버 컴포넌트가 해당 상태만 다시 조회하도록 한다 */}
         <Card className="mb-4">
           <nav className="flex flex-wrap gap-2">
-            <Link href="/admin/orders">
-              <Button size="sm">전체</Button>
-            </Link>
-            <Link href="/admin/orders?status=paid">
-              <Button size="sm">주문 접수</Button>
-            </Link>
-            <Link href="/admin/orders?status=preparing">
-              <Button size="sm">제조 중</Button>
-            </Link>
-            <Link href="/admin/orders?status=ready">
-              <Button size="sm">픽업 대기</Button>
-            </Link>
-            <Link href="/admin/orders?status=picked_up">
-              <Button size="sm">픽업 완료</Button>
-            </Link>
-            <Link href="/admin/orders?status=cancelled">
-              <Button size="sm">주문 취소</Button>
-            </Link>
+            {STATUS_TABS.map((tab) => {
+              const isActive = tab.status === validStatus;
+              return (
+                <Link
+                  key={tab.label}
+                  href={tab.status ? `/admin/orders?status=${tab.status}` : "/admin/orders"}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <Button size="sm" variant={isActive ? "primary" : "secondary"}>
+                    {tab.label}
+                  </Button>
+                </Link>
+              );
+            })}
           </nav>
 
           {/* 날짜 범위 및 주문번호·회원명 검색 폼: method="GET"으로 제출해 URL 쿼리를 갱신한다 */}
           <form
+            key={`${keyword}|${fromDate}|${toDate}`} // 초기화하면 입력창 값도 함께 비우기
             action="/admin/orders"
             method="GET"
             className="mt-3 flex items-center gap-2"
           >
             {/* 현재 선택된 상태 탭이 있을 때 검색해도 status 쿼리가 사라지지 않도록 hidden input으로 함께 전송 */}
-            <div className="p-2 rounded-lg border border-gray-200 bg-white">
-              {validStatus && (
-                <input
-                  type="hidden"
-                  name="status"
-                  value={validStatus}
-                  className="text-sm"
-                />
-              )}
-              {/* 조회 시작일 ~ 종료일 (defaultValue로 검색 후에도 선택한 날짜를 입력창에 유지) */}
-              <input
-                type="date"
-                name="from"
-                defaultValue={fromDate}
-                className="text-sm"
-              />
-              <input
-                type="date"
-                name="to"
-                defaultValue={toDate}
-                className="text-sm"
-              />
-            </div>
+            {validStatus && (
+              <input type="hidden" name="status" value={validStatus} />
+            )}
+            {/* 조회 시작일 ~ 종료일 (defaultValue로 검색 후에도 선택한 날짜를 입력창에 유지) */}
+            <Input
+              type="date"
+              name="from"
+              aria-label="조회 시작일"
+              defaultValue={fromDate}
+              className="w-40 shrink-0"
+            />
+            <span className="text-[#5E6472]">~</span>
+            <Input
+              type="date"
+              name="to"
+              aria-label="조회 종료일"
+              defaultValue={toDate}
+              className="w-40 shrink-0"
+            />
             {/* 주문번호 또는 회원명 검색어 입력창 */}
-            <div className="p-2 rounded-lg border border-gray-200 bg-white flex flex-1">
-              <input
-                type="text"
-                name="q"
-                defaultValue={keyword}
-                placeholder="주문번호 / 회원명 검색"
-                className="w-full outline-none text-sm"
-              />
-            </div>
+            <Input
+              type="search"
+              name="q"
+              aria-label="주문 검색"
+              icon={<SearchIcon size={18} />}
+              defaultValue={keyword}
+              placeholder="주문번호 / 회원명 검색"
+              className="min-w-0 flex-1"
+            />
 
             <Button size="md" type="submit">
               검색
             </Button>
+            {/* 날짜·검색어만 지우고 선택한 상태 탭은 유지 */}
+            {(keyword || fromDate || toDate) && (
+              <ResetLink
+                href={validStatus ? `/admin/orders?status=${validStatus}` : "/admin/orders"}
+              />
+            )}
           </form>
         </Card>
 
-        {/* 팀 공용 Table 컴포넌트에 columns와 현재 페이지 구간(pagedItems) 전달 */}
-        <Table
-          columns={columns}
-          data={pagedItems}
-          rowKey={(m) => m.id}
-          emptyMessage="등록된 주문이 없습니다."
-        />
+        {/* 목록 + 상세 좌우 분할 */}
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+          <div className="min-w-0 xl:flex-1">
+            {/* 팀 공용 Table 컴포넌트에 columns와 현재 페이지 구간(pagedItems) 전달 */}
+            <Table
+              columns={visibleColumns}
+              data={pagedItems}
+              rowKey={(m) => m.id}
+              emptyMessage="등록된 주문이 없습니다."
+              rowClassName={(m) => (m.id === selectedOrder?.id ? "bg-blue-50" : "")}
+            />
 
-        {/* 페이지네이션 버튼 목록: 현재 페이지는 primary(강조), 나머지는 secondary로 표시 */}
-        <Paging {...paging} resetParams={["orderId"]} />
+            {/* 페이지네이션 버튼 목록: 현재 페이지는 primary(강조), 나머지는 secondary로 표시 */}
+            <Paging {...paging} resetParams={["orderId"]} />
+          </div>
 
-        {/* 선택된 주문(selectedOrder)이 있을 때만 목록 하단에 주문 상세 패널을 조건부 렌더링 */}
-        {selectedOrder && <OrderDetail order={selectedOrder} />}
+          {/* 선택된 주문 상세 */}
+          {selectedOrder && (
+            <aside
+              aria-label="주문 상세"
+              className="xl:sticky xl:top-6 xl:w-90 xl:shrink-0"
+            >
+              <OrderDetail order={selectedOrder} closeHref={buildOrdersUrl({})} />
+            </aside>
+          )}
+        </div>
       </section>
     </>
   );

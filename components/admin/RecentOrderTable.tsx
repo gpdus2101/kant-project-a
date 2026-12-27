@@ -1,4 +1,5 @@
 // 최근 주문 목록 테이블 컴포넌트
+import Card from "@/components/ui/Card";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import type { RecentOrder, RecentOrderTableProps } from "@/types/dashboard";
 import { ORDER_STATUS_LABEL } from "@/types/order";
@@ -31,7 +32,7 @@ const columns: TableColumn<RecentOrder>[] = [
 
 export default function RecentOrderTable({ orders }: RecentOrderTableProps) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-5">
+    <Card>
       <h2 className="mb-4 text-lg font-bold">최근 주문</h2>
 
       <Table
@@ -40,6 +41,6 @@ export default function RecentOrderTable({ orders }: RecentOrderTableProps) {
         rowKey={(order) => order.id}
         emptyMessage="주문 내역이 없습니다."
       />
-    </div>
+    </Card>
   );
 }

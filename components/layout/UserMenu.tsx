@@ -14,15 +14,10 @@ export default async function UserMenu() {
     );
 
   return (
-    <div className="flex items-center gap-3">
-      <Link href="/mypage" className="font-medium">
-        내정보
-      </Link>
-      <form action={logoutUser}>
-        <button type="submit" className="font-medium cursor-pointer">
-          로그아웃
-        </button>
-      </form>
-    </div>
+    <form action={logoutUser}>
+      <button type="submit" className="font-medium cursor-pointer">
+        로그아웃
+      </button>
+    </form>
   );
 }

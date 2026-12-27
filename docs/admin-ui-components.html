@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>관리자 공통 UI 컴포넌트 사용법</title>
-<meta name="claude:search" content="관리자 화면 공통 컴포넌트 Table, Button, PageHeader, Paging, Card, Logo, Icons의 사용 가이드입니다. 각 컴포넌트의 props 설명, 복사 가능한 예시 코드, 실제 모양을 보여주는 미리보기 UI가 들어 있고, Paging은 직접 눌러보며 동작을 확인할 수 있습니다. 컴포넌트 문서, 스타일 가이드, README와 비슷한 형식입니다.">
+<meta name="claude:search" content="관리자 화면 공통 컴포넌트 Table, Button, Input, Select, PageHeader, ResetLink, Paging, Card, Badge, Modal, Logo, Icons와 페이지 계산 함수 getPaging, paginate의 사용 가이드입니다. 각 컴포넌트의 props 설명, 복사 가능한 예시 코드, 실제 모양을 보여주는 미리보기 UI가 들어 있고, Paging과 Modal은 직접 눌러보며 동작을 확인할 수 있습니다. 컴포넌트 문서, 스타일 가이드, README와 비슷한 형식입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1117);--ink:light-dark(#151821,#e7e9ef);--sub:light-dark(#5E6472,#9aa1b0);--line:light-dark(#e3e6ec,#262a35);--soft:light-dark(#f4f6fa,#171a22);--accent:#2557D6;--acc-ink:light-dark(#2557D6,#7fa2ff)}
@@ -67,14 +67,13 @@ table.props code{font-size:13px}
 .ph h2 span{font-size:15px;color:#5E6472;font-weight:400;margin-left:8px}
 .ph .act{display:flex;gap:8px}
 .tw{overflow-x:auto;border-radius:8px;border:1px solid #e2e8f0}
-.tw table{width:100%;background:#fff;white-space:nowrap;text-align:left;font-size:14px;border-collapse:collapse}
+.tw table{width:100%;background:#fff;white-space:nowrap;text-align:center;font-size:14px;border-collapse:collapse}
 .tw thead{border-bottom:1px solid #d1d5db;color:#6b7280;font-size:12px}
-.tw th,.tw td{padding:12px;font-weight:inherit}
-.tw th{font-weight:700}
+.tw th,.tw td{padding:6px 12px;font-weight:inherit}
+.tw th{padding:12px;font-weight:700}
 .tw tbody tr{border-bottom:1px solid #f3f4f6}
 .tw tbody tr:hover{background:#f9fafb}
 .tw a{color:inherit;text-decoration:none}
-.tw .r{text-align:right}.tw .c{text-align:center}
 .empty{padding:32px 0;text-align:center;color:#6b7280;margin:0;width:100%}
 .mark{font-size:12px;color:#8C93A3;margin-top:8px}
 /* paging, card, icons */
@@ -91,6 +90,33 @@ table.props code{font-size:13px}
 .cd{border:1px solid #e5e7eb;border-radius:8px;background:#fff;font-size:14px}
 .ics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:100%}
 .ics div{display:grid;justify-items:center;gap:8px;padding:16px 8px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;font-size:13px}
+/* input, select */
+.fd{display:flex;flex-direction:column;gap:6px}
+.fd label{font-size:14px;line-height:20px;font-weight:500}
+.fd .bx{position:relative;display:flex;align-items:center}
+.fd input,.fd select{width:100%;height:40px;padding:0 14px;border:1px solid #D7DBE3;border-radius:8px;background:#fff;color:#151821;font-family:inherit;font-size:14px;outline:none}
+.fd select{appearance:none;padding:0 40px 0 16px;cursor:pointer}
+.fd input.hasic{padding:0 12px 0 40px}
+.fd input::placeholder{color:#9ca3af}
+.fd input:hover,.fd select:hover{border-color:#B9BFCC}
+.fd input.err{border-color:#ef4444}
+.fd input:focus,.fd select:focus{border-color:#2340D9;box-shadow:0 0 0 2px rgba(35,64,217,.15)}
+.fd :disabled{opacity:.5;cursor:not-allowed}
+.fd .ic,.fd .ar{position:absolute;display:flex;pointer-events:none}.fd .ic{left:14px;color:#9ca3af}.fd .ar{right:14px;color:#6b7280}
+.fd p{margin:0;font-size:12px;line-height:16px;color:#dc2626}
+/* badge, modal */
+.bdg{display:inline-block;border:1px solid;border-radius:999px;padding:4px 12px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.bdg.gray{background:#f3f4f6;color:#6b7280;border-color:#e5e7eb}
+.bdg.blue{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.bdg.amber{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.bdg.green{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.bdg.red{background:#fef2f2;color:#dc2626;border-color:#fecaca}
+dialog.md{color-scheme:light;margin:auto;width:calc(100% - 32px);max-width:384px;padding:0;border:0;border-radius:8px;background:#fff;color:#151821;box-shadow:0 10px 15px -3px rgba(0,0,0,.1)}
+dialog.md::backdrop{background:rgba(0,0,0,.4)}
+dialog.md .in{padding:24px}
+dialog.md h4{font-size:18px;line-height:28px;margin:0}
+dialog.md p{margin:8px 0 0;font-size:14px;color:#5E6472}
+dialog.md .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
 /* hero mini admin */
 .admin{display:grid;grid-template-columns:200px minmax(0,1fr);border-radius:12px;overflow:hidden;box-shadow:0 20px 50px -20px rgba(0,0,0,.5);margin-top:32px;color-scheme:light}
 .side{background:#151821;padding:28px 14px;color:#B4BAC7;font-size:14px}
@@ -112,9 +138,15 @@ table.props code{font-size:13px}
     <div class="files">
       <code>components/ui/Table.tsx</code>
       <code>components/ui/Button.tsx</code>
+      <code>components/ui/Input.tsx</code>
+      <code>components/ui/Select.tsx</code>
       <code>components/admin/PageHeader.tsx</code>
+      <code>components/admin/ResetLink.tsx</code>
       <code>components/layout/Paging.tsx</code>
+      <code>lib/paginate.ts</code>
       <code>components/ui/Card.tsx</code>
+      <code>components/ui/Badge.tsx</code>
+      <code>components/ui/Modal.tsx</code>
       <code>components/ui/Logo.tsx</code>
       <code>components/ui/Icons.tsx</code>
     </div>
@@ -127,7 +159,7 @@ table.props code{font-size:13px}
       <div class="main">
         <div class="ph"><h2>메뉴 관리<span>4</span></h2><div class="act"><button class="btn primary md">+ 메뉴 등록</button></div></div>
         <div class="tw"><table>
-          <thead><tr><th>ID</th><th>메뉴명</th><th>카테고리</th><th class="r">판매가</th><th class="c">관리</th></tr></thead>
+          <thead><tr><th>ID</th><th>메뉴명</th><th>카테고리</th><th>판매가</th><th>관리</th></tr></thead>
           <tbody id="heroRows"></tbody>
         </table></div>
       </div>
@@ -137,7 +169,7 @@ table.props code{font-size:13px}
 </header>
 
 <nav class="toc"><div class="wrap">
-  <a href="#quick">빠른 시작</a><a href="#button">Button</a><a href="#pageheader">PageHeader</a><a href="#table">Table</a><a href="#paging">Paging</a><a href="#card">Card</a><a href="#logo">Logo</a><a href="#icons">Icons</a><a href="#todo">준비 중</a><a href="#tips">주의사항</a>
+  <a href="#quick">빠른 시작</a><a href="#button">Button</a><a href="#input">Input</a><a href="#select">Select</a><a href="#pageheader">PageHeader</a><a href="#resetlink">ResetLink</a><a href="#table">Table</a><a href="#paging">Paging</a><a href="#getpaging">getPaging</a><a href="#paginate">paginate</a><a href="#card">Card</a><a href="#badge">Badge</a><a href="#modal">Modal</a><a href="#logo">Logo</a><a href="#icons">Icons</a><a href="#tips">주의사항</a>
 </div></nav>
 
 <main>
@@ -197,6 +229,65 @@ table.props code{font-size:13px}
   <p class="mark" style="color:var(--sub)"><code>className</code>은 기본 클래스 뒤에 붙기만 합니다. 그래서 <code>h-*</code>, <code>bg-*</code>처럼 기본 스타일과 겹치는 클래스는 적용이 안 될 수 있습니다. 너비나 여백 같은 레이아웃용 클래스 위주로 쓰세요.</p>
 </div></section>
 
+<!-- ===================== INPUT ===================== -->
+<section id="input"><div class="wrap">
+  <h2>Input <small>components/ui/Input.tsx</small></h2>
+  <p class="lead">공통 입력 필드입니다. 일반 <code>&lt;input&gt;</code>의 속성(<code>type</code>, <code>name</code>, <code>defaultValue</code>, <code>required</code> 등)을 그대로 쓰고, 필요하면 라벨, 아이콘, 검증 메시지를 더합니다.</p>
+
+  <table class="props stack">
+    <thead><tr><th>Prop</th><th>타입</th><th>기본값</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>size</code></td><td><code>"md" | "lg" | "xl"</code></td><td><code>"md"</code></td><td>높이 기준 md 40px(관리자 검색·폼, Button md와 같음) · lg 42px(메인 검색) · xl 44px(로그인)</td></tr>
+      <tr><td><code>label</code></td><td><code>string</code></td><td>-</td><td>입력창 위에 보이는 라벨입니다. 입력창과 자동으로 연결됩니다</td></tr>
+      <tr><td><code>icon</code></td><td><code>ReactNode</code></td><td>-</td><td>입력창 안 왼쪽에 놓을 아이콘입니다. 예: <code>&lt;SearchIcon size={18} /&gt;</code></td></tr>
+      <tr><td><code>error</code></td><td><code>string</code></td><td>-</td><td>입력창 아래에 보이는 검증 메시지입니다. 값이 있으면 테두리도 빨간색이 됩니다</td></tr>
+      <tr><td><code>className</code></td><td><code>string</code></td><td><code>""</code></td><td><b>바깥 영역</b>에 적용됩니다. 너비를 정할 때 씁니다 (예: <code>w-70</code>, <code>flex-1</code>)</td></tr>
+      <tr><td><code>...props</code></td><td>input 속성 전체</td><td>-</td><td><code>disabled</code>, <code>placeholder</code>, <code>onChange</code> 등. HTML 기본 <code>size</code>(글자 수)는 쓸 수 없습니다</td></tr>
+    </tbody>
+  </table>
+
+  <div class="preview"><div class="lbl">미리보기</div>
+    <div class="stage" style="align-items:flex-start">
+      <div class="fd" style="width:280px"><div class="bx"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16 L20.5 20.5"/></svg></span><input class="hasic" type="search" aria-label="메뉴 검색" placeholder="메뉴를 입력해주세요."></div></div>
+      <div class="fd" style="width:160px"><div class="bx"><input type="date" aria-label="조회 시작일"></div></div>
+      <div class="fd" style="width:200px"><div class="bx"><input aria-label="비활성화 예시" value="비활성화 (disabled)" disabled></div></div>
+    </div>
+    <div class="stage" style="padding-top:0;align-items:flex-start">
+      <div class="fd" style="width:280px"><label for="fdEmail">이메일</label><div class="bx"><input id="fdEmail" type="email" placeholder="admin@example.com"></div></div>
+      <div class="fd" style="width:280px"><label for="fdName">이름</label><div class="bx"><input id="fdName" class="err" aria-invalid="true" aria-describedby="fdNameErr"></div><p id="fdNameErr">이름을 입력해주세요.</p></div>
+    </div>
+  </div>
+  <div class="code" data-src="c-input" data-name="Input 예시"></div>
+  <div class="callout"><b>label이 없으면 aria-label을 넣으세요</b>검색창처럼 라벨을 보여주지 않을 때는 <code>aria-label="회원 검색"</code>처럼 이름을 적어야 화면 낭독기가 읽을 수 있습니다. <code>placeholder</code>는 이름을 대신하지 못합니다.</div>
+  <p class="mark" style="color:var(--sub)"><code>type="hidden"</code>은 화면에 보이지 않으니 Input 대신 일반 <code>&lt;input&gt;</code>을 쓰세요.</p>
+</div></section>
+
+<!-- ===================== SELECT ===================== -->
+<section id="select"><div class="wrap">
+  <h2>Select <small>components/ui/Select.tsx</small></h2>
+  <p class="lead">공통 셀렉트박스입니다. <code>&lt;option&gt;</code>을 직접 쓰지 않고 <code>options</code> 배열로 넘깁니다. 나머지는 일반 <code>&lt;select&gt;</code>와 같습니다.</p>
+
+  <table class="props stack">
+    <thead><tr><th>Prop</th><th>타입</th><th>기본값</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>options</code></td><td><code>{ value: string; label: string }[]</code></td><td>필수</td><td>선택 항목입니다. <code>value</code>는 전송되는 값, <code>label</code>은 화면에 보이는 문구입니다</td></tr>
+      <tr><td><code>size</code></td><td><code>"md" | "lg" | "xl"</code></td><td><code>"md"</code></td><td>높이 기준 md 40px(관리자 검색·폼, Button md와 같음) · lg 42px(메인 검색) · xl 44px(로그인)</td></tr>
+      <tr><td><code>label</code></td><td><code>string</code></td><td>-</td><td>셀렉트박스 위에 보이는 라벨입니다. 없으면 <code>aria-label</code>을 넣으세요</td></tr>
+      <tr><td><code>className</code></td><td><code>string</code></td><td><code>""</code></td><td><b>바깥 영역</b>에 적용됩니다. 생략하면 가로로 배치할 때 가장 긴 항목에 맞춰집니다</td></tr>
+      <tr><td><code>...props</code></td><td>select 속성 전체</td><td>-</td><td><code>name</code>, <code>defaultValue</code>, <code>disabled</code>, <code>onChange</code> 등</td></tr>
+    </tbody>
+  </table>
+
+  <div class="preview"><div class="lbl">미리보기</div>
+    <div class="stage" style="align-items:flex-end">
+      <div class="fd"><div class="bx"><select aria-label="변경할 주문 상태"><option>주문 접수</option><option>음료 제조 중</option><option>픽업 대기 중</option><option>픽업 완료</option><option>주문 취소</option></select><span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"/></svg></span></div></div>
+      <div class="fd"><label for="fdCat">카테고리</label><div class="bx"><select id="fdCat"><option>커피</option><option>프라페</option><option>버거</option></select><span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"/></svg></span></div></div>
+      <div class="fd"><div class="bx"><select aria-label="비활성화 예시" disabled><option>비활성화 (disabled)</option></select><span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"/></svg></span></div></div>
+    </div>
+  </div>
+  <div class="code" data-src="c-select" data-name="Select 예시"></div>
+</div></section>
+
 <!-- ===================== PAGE HEADER ===================== -->
 <section id="pageheader"><div class="wrap">
   <h2>PageHeader <small>components/admin/PageHeader.tsx</small></h2>
@@ -224,6 +315,25 @@ table.props code{font-size:13px}
   <div class="code" data-src="c-ph" data-name="PageHeader 예시"></div>
 </div></section>
 
+<!-- ===================== RESET LINK ===================== -->
+<section id="resetlink"><div class="wrap">
+  <h2>ResetLink <small>components/admin/ResetLink.tsx</small></h2>
+  <p class="lead">검색 조건을 지우고 목록으로 돌아가는 '초기화' 링크입니다. 검색 버튼 오른쪽에 두고, <b>검색 조건이 있을 때만</b> 보여주세요.</p>
+
+  <table class="props stack">
+    <thead><tr><th>Prop</th><th>타입</th><th>필수</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>href</code></td><td><code>string</code></td><td>필수</td><td>검색 조건을 뺀 목록 주소입니다. 유지할 값(예: 주문 상태 탭)이 있으면 주소에 남겨두세요</td></tr>
+    </tbody>
+  </table>
+
+  <div class="preview"><div class="lbl">미리보기</div>
+    <div class="stage"><button type="button" class="btn primary md">검색</button><button type="button" class="btn secondary md">초기화</button></div>
+  </div>
+  <div class="code" data-src="c-reset" data-name="ResetLink 예시"></div>
+  <div class="callout"><b>입력창에 key를 함께 넣으세요</b><code>defaultValue</code>는 처음 한 번만 적용됩니다. <code>key</code>에 검색어를 넣어야 초기화할 때 입력창의 글자도 지워집니다.</div>
+</div></section>
+
 <!-- ===================== TABLE ===================== -->
 <section id="table"><div class="wrap">
   <h2>Table <small>components/ui/Table.tsx</small></h2>
@@ -237,6 +347,7 @@ table.props code{font-size:13px}
       <tr><td><code>data</code></td><td><code>T[]</code></td><td>필수</td><td>행 데이터 배열</td></tr>
       <tr><td><code>rowKey</code></td><td><code>(row: T) =&gt; string | number</code></td><td>필수</td><td>각 행의 고유 key를 돌려주는 함수입니다. 보통 <code>row =&gt; row.id</code></td></tr>
       <tr><td><code>emptyMessage</code></td><td><code>string</code></td><td>선택</td><td>데이터가 없을 때 보여줄 문구입니다. 기본값은 <code>"데이터가 없습니다."</code></td></tr>
+      <tr><td><code>rowClassName</code></td><td><code>(row: T) =&gt; string</code></td><td>선택</td><td>행에 클래스를 덧붙입니다. 선택한 행을 강조할 때 씁니다. 클래스를 돌려준 행에는 기본 hover 배경이 적용되지 않습니다. 예: <code>row =&gt; row.id === selectedId ? "bg-blue-50" : ""</code></td></tr>
     </tbody>
   </table>
 
@@ -247,7 +358,7 @@ table.props code{font-size:13px}
       <tr><td><code>key</code></td><td><code>string</code></td><td>필수</td><td>컬럼 식별자입니다. 컬럼끼리 겹치면 안 됩니다</td></tr>
       <tr><td><code>header</code></td><td><code>ReactNode</code></td><td>필수</td><td>헤더(th)에 들어갈 내용</td></tr>
       <tr><td><code>render</code></td><td><code>(row: T) =&gt; ReactNode</code></td><td>필수</td><td>셀(td)에 보여줄 내용입니다. 문자열, 숫자, JSX 모두 가능합니다</td></tr>
-      <tr><td><code>className</code></td><td><code>string</code></td><td>선택</td><td><b>th와 td에 함께</b> 적용됩니다. 정렬(<code>text-right</code>, <code>text-center</code>)이나 너비 지정에 씁니다</td></tr>
+      <tr><td><code>className</code></td><td><code>string</code></td><td>선택</td><td><b>th와 td에 함께</b> 적용됩니다. 너비를 지정하거나, 기본값인 <b>중앙정렬</b>을 바꿀 때(<code>text-left</code>, <code>text-right</code>) 씁니다</td></tr>
       <tr><td><code>href</code></td><td><code>(row: T) =&gt; string</code></td><td>선택</td><td>넣으면 셀 내용이 <code>&lt;Link&gt;</code>로 감싸져서 상세 페이지로 이동합니다</td></tr>
     </tbody>
   </table>
@@ -258,14 +369,14 @@ table.props code{font-size:13px}
       <thead><tr><th>회원번호</th><th>이름</th><th>이메일</th><th>가입일</th></tr></thead>
       <tbody id="memberRows"></tbody>
     </table></div>
-    <p class="mark">이름 셀은 <code>href</code>가 있어서 클릭하면 <code>/admin/members/[id]</code>로 이동합니다. 전화번호가 없는 회원은 자동으로 "-"가 표시됩니다.</p></div>
+    <p class="mark">이름 셀은 <code>href</code>가 있어서 클릭하면 <code>/admin/members/[id]</code>로 이동합니다. 이메일이 없는 회원은 자동으로 "-"가 표시됩니다.</p></div>
   </div>
   <div class="code" data-src="c-tbl-basic" data-name="기본 사용"></div>
 
-  <h3>render에서 JSX 쓰기 (상태 색상, 버튼)</h3>
+  <h3>render에서 JSX 쓰기 (상태 배지, 버튼)</h3>
   <div class="preview"><div class="lbl">미리보기 (예시 데이터)</div>
     <div class="stage col"><div class="tw"><table>
-      <thead><tr><th>주문번호</th><th>주문자</th><th class="r">총액</th><th>주문 상태</th><th class="c">관리</th></tr></thead>
+      <thead><tr><th>주문번호</th><th>주문자</th><th>총액</th><th>주문 상태</th><th>관리</th></tr></thead>
       <tbody id="orderRows"></tbody>
     </table></div></div>
   </div>
@@ -282,17 +393,59 @@ table.props code{font-size:13px}
 <!-- ===================== PAGING ===================== -->
 <section id="paging"><div class="wrap">
   <h2>Paging <small>components/layout/Paging.tsx</small></h2>
-  <p class="lead">목록 아래에 놓는 페이지 번호입니다. <b>현재 페이지와 전체 개수</b>만 넘기면 번호를 계산하고, 누르면 검색 조건을 유지한 채 URL의 <code>?page=</code>를 바꿉니다.</p>
+  <p class="lead">목록 아래에 놓는 페이지 번호입니다. <a href="#getpaging"><code>getPaging</code></a>이나 <a href="#paginate"><code>paginate</code></a>로 만든 <code>paging</code>을 <b><code>&lt;Paging {...paging} /&gt;</code></b>로 넘기면 번호를 계산하고, 누르면 검색 조건을 유지한 채 URL의 <code>?page=</code>를 바꿉니다.</p>
 
   <table class="props stack">
     <thead><tr><th>Prop</th><th>타입</th><th>필수</th><th>설명</th></tr></thead>
     <tbody>
-      <tr><td><code>pageNo</code></td><td><code>number</code></td><td>필수</td><td>현재 페이지 번호입니다. URL의 <code>page</code> 값으로 계산해 넘깁니다</td></tr>
-      <tr><td><code>totalCount</code></td><td><code>number</code></td><td>필수</td><td><b>자르기 전</b> 전체 개수입니다. 검색이나 필터가 있으면 필터링이 끝난 목록의 개수를 넣습니다</td></tr>
-      <tr><td><code>pageSize</code></td><td><code>number</code></td><td>선택</td><td>한 페이지에 보여줄 개수입니다. 기본값은 <code>10</code>이며, 표를 자를 때 쓴 값과 같아야 합니다</td></tr>
+      <tr><td><code>pageNo</code></td><td><code>number</code></td><td>필수</td><td>현재 페이지 번호입니다. <code>paging</code>에 들어 있습니다</td></tr>
+      <tr><td><code>totalCount</code></td><td><code>number</code></td><td>필수</td><td><b>자르기 전</b> 전체 개수입니다. <code>paging</code>에 들어 있습니다</td></tr>
+      <tr><td><code>pageSize</code></td><td><code>number</code></td><td>선택</td><td>한 페이지에 보여줄 개수입니다. 기본값은 <code>10</code>이며, <code>paging</code>에 들어 있습니다</td></tr>
       <tr><td><code>resetParams</code></td><td><code>string[]</code></td><td>선택</td><td>페이지를 옮길 때 URL에서 지울 값의 이름입니다. 예: 열려 있던 주문 상세를 닫는 <code>["orderId"]</code></td></tr>
     </tbody>
   </table>
+
+  <h3>getPaging과 paginate 중 무엇을 쓰나요?</h3>
+  <p>새 목록은 <b><code>getPaging</code>을 쓰는 SQL 방식</b>을 기본으로 하세요. 필요한 행만 조회해서 데이터가 늘어도 느려지지 않습니다. 어느 쪽이든 <code>paging</code>의 모양이 같아서 <code>&lt;Paging {...paging} /&gt;</code>은 똑같이 씁니다.</p>
+  <table class="props stack">
+    <thead><tr><th>함수</th><th>방식</th><th>언제 쓰나요</th><th>적용된 화면</th></tr></thead>
+    <tbody>
+      <tr><td><code>getPaging</code></td><td>SQL <code>LIMIT/OFFSET</code>으로 현재 페이지만 조회</td><td>기본. 검색·필터도 SQL <code>WHERE</code>로 처리할 때</td><td>메뉴 목록, 회원 목록</td></tr>
+      <tr><td><code>paginate</code></td><td>전체를 조회한 뒤 배열을 자름</td><td>가져온 데이터를 JS <code>filter</code>로 거르는 화면</td><td>주문 목록</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="getpaging">getPaging <small style="font-weight:500;color:var(--sub)">lib/paginate.ts</small></h3>
+  <p>전체 개수와 URL의 <code>page</code> 값으로 <code>paging</code>을 만드는 함수입니다. <code>lib</code>의 조회 함수 안에서 호출하고, 결과로 <code>LIMIT</code>과 <code>OFFSET</code>을 정합니다.</p>
+  <table class="props stack">
+    <thead><tr><th>인자</th><th>타입</th><th>필수</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>totalCount</code></td><td><code>number</code></td><td>필수</td><td><code>COUNT(*)</code>로 구한 전체 개수입니다. DB가 문자열로 돌려주므로 <code>Number()</code>로 바꿔 넣습니다</td></tr>
+      <tr><td><code>page</code></td><td><code>PageParam</code></td><td>필수</td><td><code>searchParams</code>에서 꺼낸 <code>page</code>를 그대로 넣습니다. 없거나 잘못된 값이면 1페이지, 범위를 넘으면 마지막 페이지로 보정합니다</td></tr>
+      <tr><td><code>pageSize</code></td><td><code>number</code></td><td>선택</td><td>한 페이지에 보여줄 개수입니다. 기본값은 <code>10</code></td></tr>
+    </tbody>
+  </table>
+  <p>반환값은 <code>{ pageNo, pageSize, totalCount }</code>이며, 그대로 Paging의 props가 됩니다.</p>
+
+  <h3 id="paginate">paginate <small style="font-weight:500;color:var(--sub)">lib/paginate.ts</small></h3>
+  <p>이미 전체를 조회한 목록을 현재 페이지만큼 자르고, Paging에 넘길 값까지 만들어 주는 함수입니다.</p>
+  <table class="props stack">
+    <thead><tr><th>인자</th><th>타입</th><th>필수</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>items</code></td><td><code>T[]</code></td><td>필수</td><td>자르기 전 전체 목록입니다. 검색이나 필터가 있으면 필터링이 끝난 목록을 넣습니다</td></tr>
+      <tr><td><code>page</code></td><td><code>PageParam</code></td><td>필수</td><td><code>searchParams</code>에서 꺼낸 <code>page</code>를 그대로 넣습니다. 없거나 잘못된 값이면 1페이지, 범위를 넘으면 마지막 페이지로 보정합니다</td></tr>
+      <tr><td><code>pageSize</code></td><td><code>number</code></td><td>선택</td><td>한 페이지에 보여줄 개수입니다. 기본값은 <code>10</code></td></tr>
+    </tbody>
+  </table>
+  <table class="props stack">
+    <thead><tr><th>반환값</th><th>타입</th><th>쓰는 곳</th></tr></thead>
+    <tbody>
+      <tr><td><code>pagedItems</code></td><td><code>T[]</code></td><td>현재 페이지의 데이터입니다. <code>&lt;Table data={pagedItems} /&gt;</code></td></tr>
+      <tr><td><code>paging</code></td><td><code>{ pageNo, pageSize, totalCount }</code></td><td>Paging의 props입니다. <code>&lt;Paging {...paging} /&gt;</code></td></tr>
+    </tbody>
+  </table>
+  <div class="code" data-src="c-paginate" data-name="paginate 예시"></div>
+  <div class="callout"><b>표시 개수는 getPaging, paginate의 pageSize로만 바꾸세요</b><code>paging</code>에 <code>pageSize</code>가 들어 있어서 표와 페이지 번호에 같은 값이 적용됩니다.</div>
 
   <h3>직접 눌러보기</h3>
   <div class="preview"><div class="lbl">미리보기 (예시 데이터, <code>resetParams={["orderId"]}</code>)</div>
@@ -316,17 +469,22 @@ table.props code{font-size:13px}
       <tr><td>URL 변경</td><td>현재 URL, <code>resetParams</code></td><td>상태 탭·검색어·날짜는 유지하고 <code>page</code>만 교체</td></tr>
     </tbody>
   </table>
-  <div class="callout warn"><b>데이터를 자르는 일은 페이지에서 합니다</b>Paging은 목록이 아니라 개수만 받습니다. 표에는 <code>slice</code>로 자른 목록을, Paging에는 자르기 전 개수를 넘기세요. 자른 목록의 개수를 넘기면 항상 1페이지만 나옵니다.</div>
+  <div class="callout warn"><b>Paging은 데이터를 자르지 않습니다</b>Paging은 목록이 아니라 개수만 받습니다. 표에 전체 목록을 넘기면 번호만 바뀌고 내용은 그대로이니, 꼭 현재 페이지의 데이터인 <code>pagedItems</code>를 넘기세요.</div>
 
   <h3>목록 페이지에 적용하기</h3>
-  <div class="code" data-src="c-paging" data-name="app/admin/menus/page.tsx"></div>
+  <p>먼저 <code>lib</code>에 현재 페이지만 조회하는 함수를 만들고, 페이지에서는 그 함수를 불러 씁니다.</p>
+  <div class="code" data-src="c-paging-sql" data-name="① lib/menus.ts"></div>
+  <div class="code" data-src="c-paging" data-name="② app/admin/menus/page.tsx"></div>
 
   <h3>검색·필터가 있는 페이지</h3>
-  <div class="code" data-src="c-paging-filter" data-name="필터링 → 자르기 → 개수 전달"></div>
+  <p>SQL 방식에서는 <b>개수 조회와 목록 조회에 같은 <code>WHERE</code></b>를 넣어야 합니다. 한쪽에만 넣으면 페이지 수가 맞지 않습니다. 검색어는 SQL 문자열에 직접 붙이지 말고 <code>$1</code>처럼 값으로 넘기세요.</p>
+  <div class="code" data-src="c-paging-where" data-name="SQL 방식: lib/dal.ts"></div>
+  <div class="code" data-src="c-paging-filter" data-name="JS filter를 쓰는 화면: 필터링 → paginate"></div>
 
   <ul class="notes">
     <li>'이전'과 '다음'은 한 페이지가 아니라 <b>5페이지 묶음</b> 단위로 이동합니다.</li>
     <li>페이지 번호는 URL로 관리하므로 <code>useState</code>가 필요 없습니다. <code>useState</code>로 페이지를 관리하는 화면에는 쓸 수 없습니다.</li>
+    <li>위아래 여백(<code>py-4</code>)이 Paging에 들어 있어서 표와의 간격을 따로 줄 필요가 없습니다.</li>
     <li>한 화면에 Paging을 두 개 두면 같은 <code>?page=</code>를 함께 씁니다.</li>
   </ul>
 </div></section>
@@ -353,6 +511,79 @@ table.props code{font-size:13px}
     </div>
   </div>
   <div class="code" data-src="c-card" data-name="Card 예시"></div>
+</div></section>
+
+<!-- ===================== BADGE ===================== -->
+<section id="badge"><div class="wrap">
+  <h2>Badge <small>components/ui/Badge.tsx</small></h2>
+  <p class="lead">판매 상태, 주문 상태처럼 짧은 정보를 표시하는 배지입니다. <code>color</code>만 고르고 문구는 태그 사이에 넣습니다.</p>
+
+  <table class="props stack">
+    <thead><tr><th>Prop</th><th>타입</th><th>기본값</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>color</code></td><td><code>"gray" | "blue" | "amber" | "green" | "red"</code></td><td><code>"gray"</code></td><td>배경, 글자, 테두리 색이 함께 바뀝니다</td></tr>
+      <tr><td><code>className</code></td><td><code>string</code></td><td><code>""</code></td><td>클래스를 덧붙입니다 (예: <code>ml-2</code>)</td></tr>
+      <tr><td><code>...props</code></td><td>span 속성 전체</td><td>-</td><td><code>children</code>, <code>title</code>, <code>aria-*</code> 등</td></tr>
+    </tbody>
+  </table>
+
+  <div class="preview"><div class="lbl">미리보기 (주문 상태에 적용한 색상)</div>
+    <div class="stage">
+      <span class="bdg blue">주문 접수 (blue)</span>
+      <span class="bdg amber">음료 제조 중 (amber)</span>
+      <span class="bdg green">픽업 대기 중 (green)</span>
+      <span class="bdg gray">픽업 완료 (gray)</span>
+      <span class="bdg red">주문 취소 (red)</span>
+    </div>
+  </div>
+  <div class="code" data-src="c-badge" data-name="기본 사용"></div>
+
+  <h3>상태값에 따라 색상 바꾸기</h3>
+  <p>상태별 색상을 객체로 정해두면 조건문 없이 쓸 수 있습니다. 주문 상태는 <code>types/order.ts</code>의 <code>ORDER_STATUS_BADGE_COLOR</code>를 그대로 쓰세요.</p>
+  <div class="code" data-src="c-badge-status" data-name="주문 상태 배지"></div>
+  <div class="callout"><b>색만으로 상태를 구분하지 마세요</b>색을 구분하기 어려운 사용자도 있으니 문구를 꼭 함께 넣으세요.</div>
+</div></section>
+
+<!-- ===================== MODAL ===================== -->
+<section id="modal"><div class="wrap">
+  <h2>Modal <small>components/ui/Modal.tsx</small></h2>
+  <p class="lead">화면 위에 띄우는 창입니다. <code>onConfirm</code>을 넘기면 <b>취소·확인 버튼</b>이, 넘기지 않으면 <b>확인 버튼 하나</b>만 나옵니다.</p>
+
+  <table class="props stack">
+    <thead><tr><th>Prop</th><th>타입</th><th>필수</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>open</code></td><td><code>boolean</code></td><td>필수</td><td><code>true</code>면 열리고 <code>false</code>면 닫힙니다</td></tr>
+      <tr><td><code>title</code></td><td><code>string</code></td><td>필수</td><td>모달 제목</td></tr>
+      <tr><td><code>onClose</code></td><td><code>() =&gt; void</code></td><td>필수</td><td>취소 버튼, Esc, 바깥 영역 클릭, 안내 모달의 확인 버튼에서 실행됩니다. 여기서 <code>open</code>을 <code>false</code>로 바꾸세요</td></tr>
+      <tr><td><code>children</code></td><td><code>ReactNode</code></td><td>선택</td><td>제목 아래에 들어갈 내용</td></tr>
+      <tr><td><code>onConfirm</code></td><td><code>() =&gt; void</code></td><td>선택</td><td>확인 버튼을 눌렀을 때 할 일입니다. 실행 후 자동으로 닫히지 않습니다</td></tr>
+      <tr><td><code>confirmText</code></td><td><code>string</code></td><td>선택</td><td>확인 버튼 문구. 기본값은 <code>"확인"</code></td></tr>
+      <tr><td><code>cancelText</code></td><td><code>string</code></td><td>선택</td><td>취소 버튼 문구. 기본값은 <code>"취소"</code></td></tr>
+      <tr><td><code>pending</code></td><td><code>boolean</code></td><td>선택</td><td>처리 중일 때 <code>true</code>로 넘기면 버튼과 닫기를 막습니다. 기본값은 <code>false</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>직접 눌러보기</h3>
+  <div class="preview"><div class="lbl">미리보기 (Esc나 바깥 영역 클릭으로도 닫힙니다)</div>
+    <div class="stage">
+      <button type="button" class="btn secondary md" data-modal="mdInfo">안내 모달</button>
+      <button type="button" class="btn secondary md" data-modal="mdConfirm">확인·취소 모달</button>
+    </div>
+  </div>
+  <dialog class="md" id="mdInfo" aria-labelledby="mdInfoT"><div class="in"><h4 id="mdInfoT">저장되었습니다</h4><p>변경한 내용이 메뉴에 반영되었습니다.</p><div class="ft"><button type="button" class="btn primary md" data-close>확인</button></div></div></dialog>
+  <dialog class="md" id="mdConfirm" aria-labelledby="mdConfirmT"><div class="in"><h4 id="mdConfirmT">메뉴를 삭제할까요?</h4><p>삭제한 메뉴는 되돌릴 수 없습니다.</p><div class="ft"><button type="button" class="btn secondary md" data-close>취소</button><button type="button" class="btn primary md" data-close>삭제</button></div></div></dialog>
+
+  <h3>안내 모달</h3>
+  <div class="code" data-src="c-modal-info" data-name="확인 버튼 하나"></div>
+
+  <h3>확인·취소 모달</h3>
+  <div class="code" data-src="c-modal-confirm" data-name="삭제 확인"></div>
+
+  <h3>폼 제출 전에 확인받기</h3>
+  <p>주문 상세의 '상태 변경'에서 <b>주문 취소</b>를 고르면 이 방식으로 한 번 더 확인합니다. <code>onSubmit</code>에서 제출을 막고 모달을 띄운 뒤, 확인을 누르면 서버 액션을 실행합니다.</p>
+  <div class="code" data-src="c-modal-form" data-name="components/admin/OrderForceStatusForm.tsx (핵심 부분)"></div>
+
+  <div class="callout warn"><b>⚠ page.tsx에서 바로 쓸 수 없습니다</b><code>onClose</code> 같은 함수를 넘겨야 하므로, Modal은 <code>"use client"</code>가 있는 컴포넌트 안에서 쓰세요.</div>
 </div></section>
 
 <!-- ===================== LOGO ===================== -->
@@ -399,20 +630,6 @@ table.props code{font-size:13px}
   <div class="callout"><b>아이콘만 있는 버튼에는 이름을 붙이세요</b>아이콘은 화면 낭독기가 읽지 않습니다. 글자 없이 쓸 때는 버튼에 <code>aria-label="검색"</code>처럼 적어주세요.</div>
 </div></section>
 
-<!-- ===================== TODO ===================== -->
-<section id="todo"><div class="wrap">
-  <h2>준비 중인 컴포넌트</h2>
-  <p class="lead">파일은 있지만 아직 구현되지 않아 import해서 쓸 수 없습니다. 구현되면 사용법을 추가합니다.</p>
-  <table class="props stack">
-    <thead><tr><th>파일</th><th>용도</th></tr></thead>
-    <tbody>
-      <tr><td><code>ui/Badge.tsx</code></td><td>판매 상태, 주문 상태 같은 짧은 정보를 배지로 표시</td></tr>
-      <tr><td><code>ui/Input.tsx</code></td><td>라벨, 검증 메시지, 비활성화를 갖춘 입력 필드</td></tr>
-      <tr><td><code>ui/Modal.tsx</code></td><td>삭제, 회원 탈퇴 등 확인·취소가 필요한 모달</td></tr>
-    </tbody>
-  </table>
-</div></section>
-
 <!-- ===================== TIPS ===================== -->
 <section id="tips" style="border-bottom:0"><div class="wrap">
   <h2>주의사항 / FAQ</h2>
@@ -428,12 +645,13 @@ table.props code{font-size:13px}
   <h3>Q. columns는 어디에 선언하나요?</h3>
   <p>값이 바뀌지 않으면 <b>컴포넌트 함수 바깥</b>에 선언하세요. 렌더링할 때마다 배열이 새로 만들어지지 않습니다. props 값이 필요할 때만 함수 안에서 선언하면 됩니다.</p>
 
-  <h3>Q. 숫자를 오른쪽 정렬하고 싶어요</h3>
-  <p>해당 컬럼에 <code>className: "text-right"</code>를 주면 헤더와 셀이 함께 정렬됩니다.</p>
+  <h3>Q. 특정 컬럼만 정렬을 바꾸고 싶어요</h3>
+  <p>테이블은 헤더와 셀 모두 <b>중앙정렬이 기본</b>입니다. 금액처럼 오른쪽 정렬이 필요하면 해당 컬럼에 <code>className: "text-right"</code>를, 왼쪽 정렬이 필요하면 <code>className: "text-left"</code>를 주세요. 헤더와 셀에 함께 적용됩니다. <code>render</code> 안에서 <code>flex</code>를 쓰면 이 정렬이 적용되지 않으니, 중앙에 두려면 <code>justify-center</code>를 함께 주세요.</p>
 
   <div class="callout"><b>체크리스트</b>
     · 새 목록 페이지 = <code>PageHeader</code> + <code>Table</code> + <code>Paging</code><br>
-    · 표에는 자른 목록, <code>Paging</code>에는 자르기 전 개수<br>
+    · 페이징은 <code>getPaging</code>을 쓰는 SQL 방식이 기본<br>
+    · <code>pagedItems</code>는 <code>Table</code>에, <code>paging</code>은 <code>Paging</code>에<br>
     · 주요 동작은 <code>variant="primary"</code>, 테이블 안 버튼은 <code>size="xs"</code><br>
     · 폼 제출은 <code>type="submit"</code>, 클릭 이벤트는 <code>"use client"</code> 컴포넌트에서 처리
   </div>
@@ -444,7 +662,8 @@ table.props code{font-size:13px}
 <script type="text/plain" id="c-quick">import Table, { type TableColumn } from "@/components/ui/Table";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/admin/PageHeader";
-import { getMenus } from "@/lib/menus";
+import Paging from "@/components/layout/Paging";
+import { getAdminMenus } from "@/lib/menus";
 import type { Menu } from "@/types/menu";
 
 // 1) 컬럼 정의: 컴포넌트 바깥에 선언
@@ -456,29 +675,29 @@ const columns: TableColumn<Menu>[] = [
         key: "price",
         header: "판매가",
         render: m => `${m.price.toLocaleString("ko-KR")}원`,
-        className: "text-right",
     },
     {
         key: "actions",
         header: "관리",
         render: () => <Button size="xs">수정・삭제</Button>,
-        className: "text-center",
     },
 ];
 
-// 2) 페이지: PageHeader + Table
-export default async function MenusPage() {
-    const menus = await getMenus();
+// 2) 페이지: PageHeader + Table + Paging
+export default async function MenusPage({ searchParams }: PageProps<"/admin/menus">) {
+    const { page } = await searchParams;
+    const { pagedItems, paging } = await getAdminMenus(page);
 
     return (
         <div className="w-full">
             <PageHeader
                 title="메뉴 관리"
-                count={menus.length}
+                count={paging.totalCount}
                 actions={<Button variant="primary">+ 메뉴 등록</Button>}
             />
 
-            <Table columns={columns} data={menus} rowKey={m => m.id} emptyMessage="등록된 메뉴가 없습니다." />
+            <Table columns={columns} data={pagedItems} rowKey={m => m.id} emptyMessage="등록된 메뉴가 없습니다." />
+            <Paging {...paging} />
         </div>
     );
 }</script>
@@ -521,6 +740,46 @@ export default function DeleteButton({ id }: { id: string }) {
     로그인
 </Button></script>
 
+<script type="text/plain" id="c-input">import Input from "@/components/ui/Input";
+import { SearchIcon } from "@/components/ui/Icons";
+
+// 검색창: 라벨이 안 보이므로 aria-label 필수
+<Input
+    type="search"
+    name="q"
+    aria-label="회원 검색"
+    icon={<SearchIcon size={18} />}
+    defaultValue={q}
+    placeholder="이름/이메일/휴대폰 검색"
+    className="w-70"
+/>
+
+// 날짜
+<Input type="date" name="from" aria-label="조회 시작일" defaultValue={fromDate} className="w-40" />
+
+// 라벨이 있는 폼 (로그인)
+<Input type="email" name="email" label="이메일" size="xl" required />
+
+// 검증 메시지: 문구가 있을 때만 표시
+<Input name="name" label="이름" error={nameError} /></script>
+
+<script type="text/plain" id="c-select">import Select from "@/components/ui/Select";
+import { ORDER_STATUS_LABEL } from "@/types/order";
+
+// { paid: "주문 접수", ... } → [{ value: "paid", label: "주문 접수" }, ...]
+const STATUS_OPTIONS = Object.entries(ORDER_STATUS_LABEL).map(([value, label]) => ({ value, label }));
+
+<Select
+    name="nextStatus"
+    aria-label="변경할 주문 상태"
+    defaultValue={currentStatus}
+    disabled={pending}
+    options={STATUS_OPTIONS}
+/>
+
+// 라벨 표시
+<Select name="category" label="카테고리" options={categoryOptions} /></script>
+
 <script type="text/plain" id="c-ph">import PageHeader from "@/components/admin/PageHeader";
 import Button from "@/components/ui/Button";
 
@@ -541,6 +800,14 @@ import Button from "@/components/ui/Button";
         </>
     }
 /></script>
+
+<script type="text/plain" id="c-reset">import ResetLink from "@/components/admin/ResetLink";
+
+<Form action="/admin/members" className="flex gap-2">
+    <Input key={q} type="search" name="q" aria-label="회원 검색" defaultValue={q} className="w-70" />
+    <Button type="submit" variant="primary">검색</Button>
+    {q && <ResetLink href="/admin/members" />}
+</Form></script>
 
 <script type="text/plain" id="c-tbl-basic">import Table, { type TableColumn } from "@/components/ui/Table";
 
@@ -567,76 +834,112 @@ const columns: TableColumn<Member>[] = [
     },
 ];
 
-export default async function MembersPage() {
-    const members = await getMembers();
+export default async function MembersPage({ searchParams }: PageProps<"/admin/members">) {
+    const { q, page } = await searchParams;
+    const { pagedItems } = await getMembers(typeof q === "string" ? q : undefined, page);
 
-    return <Table columns={columns} data={members} rowKey={m => m.id} emptyMessage="회원이 없습니다." />;
+    return <Table columns={columns} data={pagedItems} rowKey={m => m.id} emptyMessage="회원이 없습니다." />;
 }</script>
 
-<script type="text/plain" id="c-tbl-jsx">const columns: TableColumn<Order>[] = [
+<script type="text/plain" id="c-tbl-jsx">import Badge from "@/components/ui/Badge";
+import { ORDER_STATUS_BADGE_COLOR, ORDER_STATUS_LABEL, type Order } from "@/types/order";
+// Table, DeleteButton import는 생략
+
+const columns: TableColumn<Order>[] = [
     { key: "id", header: "주문번호", render: o => o.id },
-    { key: "member_name", header: "주문자", render: o => o.member_name },
+    { key: "recipient_name", header: "주문자", render: o => o.recipient_name },
     {
         key: "total_price",
         header: "총액",
         render: o => `${o.total_price.toLocaleString("ko-KR")}원`,
-        className: "text-right",
     },
     {
         key: "status",
         header: "주문 상태",
-        // JSX를 반환해서 상태별 색상 적용
-        render: o => (
-            <span className={o.status === "완료" ? "text-green-600 font-bold" : "text-gray-500"}>
-                {o.status}
-            </span>
-        ),
+        // JSX를 반환해서 상태를 배지로 표시
+        render: o => <Badge color={ORDER_STATUS_BADGE_COLOR[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>,
     },
     {
         key: "actions",
         header: "관리",
         // onClick이 필요하면 "use client" 컴포넌트로 분리해서 넣기
         render: o => <DeleteButton id={o.id} />,
-        className: "text-center",
     },
 ];</script>
 
 <script type="text/plain" id="c-paging">import Paging from "@/components/layout/Paging";
+import { getAdminMenus } from "@/lib/menus";
 // Table, PageHeader, columns 등은 '빠른 시작'과 같습니다
 
-const PAGE_SIZE = 10; // 한 페이지에 보여줄 개수
-
 export default async function MenusPage({ searchParams }: PageProps<"/admin/menus">) {
-    // 1) URL의 ?page= 값 꺼내기 (없거나 잘못된 값이면 1페이지)
-    const { page } = await searchParams;
-    const currentPage = Math.max(1, Number(page) || 1);
+    const { page } = await searchParams; // URL의 ?page= 값
+    const { pagedItems, paging } = await getAdminMenus(page);
 
-    // 2) 현재 페이지에 보여줄 데이터만 자르기
-    const menus = await getMenus();
-    const startIndex = (currentPage - 1) * PAGE_SIZE;
-    const pagedMenus = menus.slice(startIndex, startIndex + PAGE_SIZE);
-
-    // 3) Table에는 자른 목록, Paging에는 전체 개수
+    // 배열에는 현재 페이지 데이터만 있으므로 전체 건수는 paging.totalCount
     return (
-        <div className="w-full space-y-4">
-            <PageHeader title="메뉴 관리" count={menus.length} />
-            <Table columns={columns} data={pagedMenus} rowKey={m => m.id} />
-            <Paging pageNo={currentPage} pageSize={PAGE_SIZE} totalCount={menus.length} />
+        <div className="w-full">
+            <PageHeader title="메뉴 관리" count={paging.totalCount} />
+            <Table columns={columns} data={pagedItems} rowKey={m => m.id} />
+            <Paging {...paging} />
         </div>
     );
 }</script>
 
-<script type="text/plain" id="c-paging-filter">// 필터링을 먼저 끝낸 뒤 자릅니다
-const filterOrders = orders.filter(order => order.recipient_name.includes(keyword));
-const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
+<script type="text/plain" id="c-paging-sql">import { getPaging, type PageParam } from "@/lib/paginate";
 
-<Table columns={columns} data={pagedOrders} rowKey={o => o.id} />
-<Paging
-    pageNo={currentPage}
-    pageSize={PAGE_SIZE}
-    totalCount={filterOrders.length} // orders.length, pagedOrders.length가 아님
-    resetParams={["orderId"]}        // 페이지를 옮기면 열려 있던 상세 닫기
-/></script>
+export async function getAdminMenus(page: PageParam) {
+    await connection();
+
+    // 1) 전체 개수 조회 → 페이지 번호 계산
+    const countResult = await pool.query("SELECT COUNT(*) AS count FROM public.products");
+    const paging = getPaging(Number(countResult.rows[0].count), page);
+
+    // 2) 현재 페이지에 해당하는 행만 조회
+    const result = await pool.query<Menu>("SELECT * FROM public.products ORDER BY id DESC LIMIT $1 OFFSET $2", [
+        paging.pageSize,
+        (paging.pageNo - 1) * paging.pageSize,
+    ]);
+
+    return { pagedItems: result.rows, paging };
+}</script>
+
+<script type="text/plain" id="c-paging-where">export async function getMembers(q: string | undefined, page: PageParam) {
+    await connection();
+
+    // 검색어가 있을 때만 WHERE와 값($1)을 추가
+    const where = q ? "WHERE email ILIKE $1 OR name ILIKE $1 OR phone ILIKE $1" : "";
+    const orderBy = q ? "created_at DESC, id DESC" : "id DESC";
+    const values = q ? [`%${q}%`] : [];
+
+    // 1) 검색 조건에 맞는 전체 개수
+    const countResult = await pool.query(`SELECT COUNT(*) AS count FROM public.members ${where}`, values);
+    const paging = getPaging(Number(countResult.rows[0].count), page);
+
+    // 2) 같은 조건으로 현재 페이지만 조회 (LIMIT, OFFSET 번호는 검색어 다음 순서)
+    const result = await pool.query<Members>(
+        `SELECT id, email, name, phone, created_at, address FROM public.members ${where}
+         ORDER BY ${orderBy}
+         LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+        [...values, paging.pageSize, (paging.pageNo - 1) * paging.pageSize],
+    );
+
+    return { pagedItems: result.rows, paging };
+}</script>
+
+<script type="text/plain" id="c-paginate">import { paginate } from "@/lib/paginate";
+
+// 기본: 10개씩
+const { pagedItems, paging } = paginate(orders, page);
+
+// 표시 개수 바꾸기: 5개씩
+const { pagedItems, paging } = paginate(orders, page, 5);</script>
+
+<script type="text/plain" id="c-paging-filter">// 필터링을 먼저 끝낸 목록을 paginate에 넘깁니다
+const filterOrders = orders.filter(order => order.recipient_name.includes(keyword));
+const { pagedItems, paging } = paginate(filterOrders, page);
+
+<Table columns={columns} data={pagedItems} rowKey={o => o.id} />
+<Paging {...paging} resetParams={["orderId"]} /> {/* 페이지를 옮기면 열려 있던 상세 닫기 */}</script>
 
 <script type="text/plain" id="c-card">import Card from "@/components/ui/Card";
 
@@ -648,6 +951,111 @@ const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
 
 // 여백 없이 이미지를 꽉 채우기
 <Card padding="none" className="overflow-hidden">...</Card></script>
+
+<script type="text/plain" id="c-badge">import Badge from "@/components/ui/Badge";
+
+<Badge>판매 종료</Badge>              {/* 기본 gray */}
+<Badge color="green">판매 중</Badge>
+<Badge color="red" className="ml-2">품절</Badge></script>
+
+<script type="text/plain" id="c-badge-status">import Badge from "@/components/ui/Badge";
+import { ORDER_STATUS_BADGE_COLOR, ORDER_STATUS_LABEL } from "@/types/order";
+
+<Badge color={ORDER_STATUS_BADGE_COLOR[order.status]}>
+    {ORDER_STATUS_LABEL[order.status]}
+</Badge></script>
+
+<script type="text/plain" id="c-modal-info">"use client";
+
+import { useState } from "react";
+import Button from "@/components/ui/Button";
+import Modal from "@/components/ui/Modal";
+
+export default function InfoButton() {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <>
+            <Button onClick={() => setOpen(true)}>안내 보기</Button>
+            <Modal open={open} title="저장되었습니다" onClose={() => setOpen(false)}>
+                변경한 내용이 메뉴에 반영되었습니다.
+            </Modal>
+        </>
+    );
+}</script>
+
+<script type="text/plain" id="c-modal-confirm">"use client";
+
+import { useState, useTransition } from "react";
+import Button from "@/components/ui/Button";
+import Modal from "@/components/ui/Modal";
+
+// onDelete: 삭제를 처리하는 서버 액션
+export default function DeleteMenuButton({ onDelete }: { onDelete: () => Promise<void> }) {
+    const [open, setOpen] = useState(false);
+    const [pending, startTransition] = useTransition();
+
+    const handleConfirm = () => {
+        startTransition(async () => {
+            await onDelete();
+            setOpen(false); // 처리가 끝나면 직접 닫기
+        });
+    };
+
+    return (
+        <>
+            <Button size="xs" onClick={() => setOpen(true)}>삭제</Button>
+            <Modal
+                open={open}
+                title="메뉴를 삭제할까요?"
+                confirmText={pending ? "삭제 중..." : "삭제"}
+                pending={pending}
+                onConfirm={handleConfirm}
+                onClose={() => setOpen(false)}
+            >
+                삭제한 메뉴는 되돌릴 수 없습니다.
+            </Modal>
+        </>
+    );
+}</script>
+
+<script type="text/plain" id="c-modal-form">const [state, formAction, pending] = useActionState(forceUpdateOrderStatus, "");
+const formRef = useRef<HTMLFormElement>(null);
+const [confirmOpen, setConfirmOpen] = useState(false);
+
+// 1) 주문 취소면 제출을 막고 모달 열기
+const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    const nextStatus = new FormData(e.currentTarget).get("nextStatus");
+    if (nextStatus === "cancelled" && currentStatus !== "cancelled") {
+        e.preventDefault();
+        setConfirmOpen(true);
+    }
+};
+
+// 2) 확인을 누르면 서버 액션 실행
+const handleConfirm = () => {
+    if (!formRef.current) return;
+    const formData = new FormData(formRef.current);
+    setConfirmOpen(false);
+    startTransition(() => formAction(formData));
+};
+
+return (
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit}>
+        {/* 주문번호, 상태 Select, 상태 변경 버튼 */}
+
+        <Modal
+            open={confirmOpen}
+            title="주문을 취소할까요?"
+            confirmText="주문 취소"
+            cancelText="돌아가기" // '취소'는 주문 취소와 헷갈리므로 변경
+            onConfirm={handleConfirm}
+            onClose={() => setConfirmOpen(false)}
+        >
+            {orderId}번 주문이 취소 상태로 변경됩니다.
+        </Modal>
+    </form>
+);</script>
 
 <script type="text/plain" id="c-logo">import Logo from "@/components/ui/Logo";
 
@@ -682,7 +1090,7 @@ const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
     [101, "치즈버거", "버거", 4500],
   ];
   document.getElementById("heroRows").innerHTML = menus.map(([id, n, c, p]) =>
-    `<tr><td>${id}</td><td><a href="#table">${n}</a></td><td>${c}</td><td class="r">${won(p)}</td><td class="c"><button class="btn secondary xs">수정・삭제</button></td></tr>`
+    `<tr><td>${id}</td><td><a href="#table">${n}</a></td><td>${c}</td><td>${won(p)}</td><td><button class="btn secondary xs">수정・삭제</button></td></tr>`
   ).join("");
 
   const members = [
@@ -691,16 +1099,16 @@ const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
     [10, "박서연", "", "2026. 12. 9."],
   ];
   document.getElementById("memberRows").innerHTML = members.map(([id, n, e, d]) =>
-    `<tr><td>${id}</td><td><a href="#table" style="color:#2557D6">${n}</a></td><td>${e || "-"}</td><td>${d}</td></tr>`
+    `<tr><td>${id}</td><td><a href="#table">${n}</a></td><td>${e || "-"}</td><td>${d}</td></tr>`
   ).join("");
 
   const orders = [
-    [5012, "김민지", 8800, "완료"],
-    [5011, "이도윤", 4500, "접수"],
-    [5010, "박서연", 12300, "완료"],
+    [5012, "김민지", 8800, "gray", "픽업 완료"],
+    [5011, "이도윤", 4500, "blue", "주문 접수"],
+    [5010, "박서연", 12300, "amber", "음료 제조 중"],
   ];
-  document.getElementById("orderRows").innerHTML = orders.map(([id, n, t, s]) =>
-    `<tr><td>${id}</td><td>${n}</td><td class="r">${won(t)}</td><td><span style="${s === "완료" ? "color:#16a34a;font-weight:700" : "color:#6b7280"}">${s}</span></td><td class="c"><button class="btn secondary xs">삭제</button></td></tr>`
+  document.getElementById("orderRows").innerHTML = orders.map(([id, n, t, c, s]) =>
+    `<tr><td>${id}</td><td>${n}</td><td>${won(t)}</td><td><span class="bdg ${c}">${s}</span></td><td><button class="btn secondary xs">삭제</button></td></tr>`
   ).join("");
 
   // ---- 코드 블록 + 복사 버튼 ----
@@ -754,7 +1162,7 @@ const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
   const svg = (name, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
   $("icList").innerHTML = Object.keys(icons).map(n => `<div>${svg(n, 28)}<span>${n}</span></div>`).join("");
 
-  // ---- Paging 미리보기: Paging.tsx와 같은 계산 ----
+  // ---- Paging 미리보기: paginate.ts, Paging.tsx와 같은 계산 ----
   const SET = 5;
   const st = { total: 128, size: 10, page: 1, query: "status=paid&orderId=3" };
   const drawPaging = () => {
@@ -767,14 +1175,14 @@ const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
     for (let p = start; p <= end; p++) nums += `<button type="button" class="btn ${p === cur ? "primary" : "secondary"} md" data-to="${p}"${p === cur ? ' aria-current="page"' : ""}>${p}</button>`;
     $("pgNav").innerHTML = move("처음", "ChevronsLeftIcon", 1, cur === 1) + move("이전", "ChevronLeftIcon", start - SET, start === 1) + nums + move("다음", "ChevronRightIcon", end + 1, end === totalPages) + move("마지막", "ChevronsRightIcon", totalPages, cur === totalPages);
 
-    const from = (st.page - 1) * st.size;
+    const from = (cur - 1) * st.size;
     const rows = from < st.total ? `${from + 1}~${Math.min(from + st.size, st.total)}번째` : "없음 (빈 목록 문구 표시)";
     const out = [
       ["전체 페이지 수", `${totalPages}페이지`],
       ["보이는 번호", start === end ? `${start}` : `${start}~${end}`],
       ["현재 페이지 표시", st.page > totalPages ? `${st.page} → ${cur}로 보정` : `${cur}`],
       ["URL", `/admin/orders?${st.query}`],
-      ["표에 보이는 데이터 (페이지에서 slice)", rows],
+      ["표에 보이는 데이터 (pagedItems)", rows],
     ];
     $("pgOut").innerHTML = out.map(([k, v]) => `<div><dt>${k}</dt><dd></dd></div>`).join("");
     $("pgOut").querySelectorAll("dd").forEach((dd, i) => { dd.textContent = out[i][1]; });
@@ -805,6 +1213,13 @@ const pagedOrders = filterOrders.slice(startIndex, startIndex + PAGE_SIZE);
     $("pgNav").querySelector("[aria-current]").focus({ preventScroll: true });
   });
   drawPaging();
+
+  // ---- Modal 미리보기 ----
+  for (const b of document.querySelectorAll("[data-modal]")) b.addEventListener("click", () => $(b.dataset.modal).showModal());
+  for (const d of document.querySelectorAll("dialog.md")) {
+    d.addEventListener("click", e => { if (e.target.closest("[data-close]")) d.close(); });
+    d.addEventListener("mousedown", e => { if (e.target === d) d.close(); });
+  }
 }
 </script>
 <script>{const lb=()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}};lb();new MutationObserver(lb).observe(document,{childList:true,subtree:true})}</script>

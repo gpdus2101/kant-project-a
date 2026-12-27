@@ -5,9 +5,11 @@ import MemberTable from "@/components/admin/MemberTable";
 import Paging from "@/components/layout/Paging";
 import Form from "next/form";
 import Button from "@/components/ui/Button";
+import { SearchIcon } from "@/components/ui/Icons";
+import Input from "@/components/ui/Input";
 import PageHeader from "@/components/admin/PageHeader";
+import ResetLink from "@/components/admin/ResetLink";
 import type { Members } from "@/types/admin";
-import Link from "next/link";
 
 export default async function AdminDashboardMembersPage(
   props: PageProps<"/admin/members">,
@@ -29,25 +31,21 @@ export default async function AdminDashboardMembersPage(
         title="회원관리"
         count={paging.totalCount}
         actions={
-          <Form action="/admin/members" className="flex gap-3">
-            {q && (
-              <Link
-                href="/admin/members"
-                className="shrink-0 border border-gray-300 rounded px-3 py-2"
-              >
-                뒤로
-              </Link>
-            )}
-            <input
-              name="q"
-              placeholder="이름/이메일/휴대폰 검색"
-              className="border border-gray-300 rounded px-3 py-2 max-w-md w-full"
+          <Form action="/admin/members" className="flex gap-2">
+            <Input
               key={q}
+              type="search"
+              name="q"
+              aria-label="회원 검색"
+              icon={<SearchIcon size={18} />}
+              placeholder="이름/이메일/휴대폰 검색"
               defaultValue={q}
+              className="w-70"
             />
             <Button type="submit" variant="primary" className="shrink-0">
               검색
             </Button>
+            {q && <ResetLink href="/admin/members" />}
           </Form>
         }
       />
