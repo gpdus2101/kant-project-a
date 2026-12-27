@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { pool } from "@/lib/db";
 import { getPaging, type PageParam } from "@/lib/paginate";
 import { MemberOrder, Members } from "@/types/admin";
-import { cookies } from "next/headers";
+import { getSessionAdminId } from "@/lib/session";
 
 // 회원 목록에서 현재 페이지에 해당하는 회원만 가져온다. (검색어(q)가 있으면 검색어와 맞는 회원만 대상으로 한다.)
 export async function getMembers(q: string | undefined, page: PageParam) {
@@ -53,9 +53,9 @@ export async function getMemberOrder(id: string): Promise<MemberOrder[]> {
   return result.rows;
 }
 
-// 액션에서 로그인 확인후 생성한 쿠키의 값과 맞는지 확인후 boolean으로 반환
+// 관리자 세션(JWT)에 관리자 id가 있으면 true, 없으면 false를 반환
 export async function isAdminLoggedIn(): Promise<boolean> {
-  const cookieStore = await cookies();
-  const session = cookieStore.get("admin_session");
-  return session?.value === "admin";
+  const adminId = await getSessionAdminId();
+  if (adminId) return true;
+  else return false;
 }
