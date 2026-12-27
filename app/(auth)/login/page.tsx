@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 
 export default async function AuthLoginPage() {
   const loggedIn = await isUserLoggedIn();
-  if (loggedIn) redirect("/");
+  if (loggedIn) redirect("/home");
 
   return (
     <div className="flex min-h-[calc(100vh-128px)] w-full flex-1 items-center justify-center">

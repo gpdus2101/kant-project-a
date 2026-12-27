@@ -8,14 +8,20 @@ export default function Header() {
     const cartCount = 0; // 장바구니 임시 수량
 
     return (
-        <header className="fixed top-0 left-0 z-100 w-full bg-white shadow-md">
+        <header className="shop-header fixed top-0 left-0 z-100 w-full bg-white border-b border-gray-200">
             <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-                <Link href="/" aria-label="반반">
+                <Link href="/home" aria-label="반반 홈">
                     <Logo width={60} />
                 </Link>
                 <nav aria-label="사용자 메뉴" className="flex items-center gap-3 text-[15px]">
-                    <Suspense fallback={null}> <UserMenu /> </Suspense>
-                    <span className="w-px h-4.5 mx-1.5 bg-[#e2e2e2]" aria-hidden="true"></span>
+                    <Link href="/menu" className="mr-3 font-medium">
+                        메뉴
+                    </Link>
+                    <Suspense fallback={null}>
+                        {" "}
+                        <UserMenu />{" "}
+                    </Suspense>
+                    <span className="shop-header-bar w-px h-4.5 mx-1.5 bg-[#e2e2e2]" aria-hidden="true"></span>
 
                     <Link href="/mypage" aria-label="마이페이지">
                         <UserIcon />
