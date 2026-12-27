@@ -5,7 +5,7 @@
 import { pool } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { createAdminSession, deleteAdminSession } from "@/lib/session";
 
 export async function checkAdmin(
   _prev: string,
@@ -24,18 +24,12 @@ export async function checkAdmin(
     if (!admin) return "등록된 관리자 계정과 다릅니다.";
     if (admin.password !== adminPassword)
       return "등록된 관리자 계정과 다릅니다.";
+
+    await createAdminSession(admin.id);
   } catch (error) {
     console.error(error);
     return "관리자 로그인에 실패했습니다.";
   }
-
-  // 관리자 로그인 확인용 쿠키 생성
-  const cookieStore = await cookies();
-  cookieStore.set("admin_session", "admin", {
-    httpOnly: true,
-    path: "/admin",
-    maxAge: 60 * 60 * 24,
-  });
 
   // 아무문제 없으면 관리자 메인 페이지로 리다이렉트
   revalidatePath("/admin");
@@ -44,7 +38,6 @@ export async function checkAdmin(
 
 // 로그아웃용 쿠키삭제 함수
 export async function logoutAdmin(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete({ name: "admin_session", path: "/admin" });
+  await deleteAdminSession();
   redirect("/admin/login");
 }
