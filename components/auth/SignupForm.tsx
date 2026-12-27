@@ -22,7 +22,7 @@ export default function SignupForm({ action }: UserSignupFormProps) {
           htmlFor="userEmailSignup"
           className="text-sm font-medium text-[#151821]"
         >
-          이메일
+          이메일 *
         </label>
         <input
           id="userEmailSignup"
@@ -39,7 +39,7 @@ export default function SignupForm({ action }: UserSignupFormProps) {
           htmlFor="userPasswordSignup"
           className="text-sm font-medium text-[#151821]"
         >
-          비밀번호
+          비밀번호 *
         </label>
         <input
           id="userPasswordSignup"
@@ -56,7 +56,7 @@ export default function SignupForm({ action }: UserSignupFormProps) {
           htmlFor="userPasswordConfirm"
           className="text-sm font-medium text-[#151821]"
         >
-          비밀번호 확인
+          비밀번호 확인 *
         </label>
         <input
           id="userPasswordConfirm"
@@ -73,7 +73,7 @@ export default function SignupForm({ action }: UserSignupFormProps) {
           htmlFor="userNameSignup"
           className="text-sm font-medium text-[#151821]"
         >
-          이름
+          이름 *
         </label>
         <input
           id="userNameSignup"
