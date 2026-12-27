@@ -17,7 +17,7 @@ export default function Logo({ width = 40, version = 1, ...props }: LogoProps) {
             <title>반반</title>
             {isAdmin && <rect width="148" height="148" rx="34" fill="#FFFFFF" />}
             <rect x="44" y="71" width="60" height="38" fill="#FFB3CB" />
-            <path fill="#2340D9" d={LOGO_PATH} />
+            <path fill="var(--logo-color, #2340D9)" d={LOGO_PATH} />
         </svg>
     );
 }
