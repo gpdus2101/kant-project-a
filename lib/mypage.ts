@@ -1,6 +1,6 @@
-import 'server-only';
-import { connection } from 'next/server';
-import { pool } from '@/lib/db';
+import "server-only";
+import { connection } from "next/server";
+import { pool } from "@/lib/db";
 import type {
   MemberProfile,
   UpdateMemberProfile,
@@ -8,9 +8,9 @@ import type {
   MyOrder,
   MyOrderDetail,
   ChangePasswordState,
-} from '@/types/mypage';
+} from "@/types/mypage";
 
-import type { OrderItem } from '@/types/order';
+import type { OrderItem } from "@/types/order";
 
 // 회원 정보 조회
 export async function getMemberProfile(
@@ -20,8 +20,9 @@ export async function getMemberProfile(
 
   const result = await pool.query<MemberProfile>(
     `SELECT id, email, name, phone, address
-            FROM public.members
-            WHERE id=$1`,
+   FROM public.members
+   WHERE id = $1
+     AND deleted_at IS NULL`,
     [memberId],
   );
 
@@ -35,10 +36,11 @@ export async function updateMemberProfile(
 ): Promise<boolean> {
   const result = await pool.query(
     `UPDATE public.members
-     SET name = $1,
-         phone = $2,
-         address = $3
-     WHERE id = $4`,
+   SET name = $1,
+       phone = $2,
+       address = $3
+   WHERE id = $4
+     AND deleted_at IS NULL`,
     [profile.name, profile.phone, profile.address, memberId],
   );
 
@@ -51,15 +53,15 @@ export async function saveMemberProfile(
   memberId: number,
   formData: FormData,
 ): Promise<profileActionState> {
-  const name = String(formData.get('name') ?? '').trim();
-  const phone = String(formData.get('phone') ?? '').trim();
-  const address = String(formData.get('address') ?? '').trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const address = String(formData.get("address") ?? "").trim();
 
   // 이름 필수 입력 검증
   if (!name) {
     return {
       success: false,
-      message: '이름을 입력해 주세요.',
+      message: "이름을 입력해 주세요.",
     };
   }
   // 회원정보 수정
@@ -72,8 +74,8 @@ export async function saveMemberProfile(
   return {
     success,
     message: success
-      ? '회원정보가 수정되었습니다.'
-      : '회원정보 수정에 실패했습니다.',
+      ? "회원정보가 수정되었습니다."
+      : "회원정보 수정에 실패했습니다.",
   };
 }
 
@@ -171,17 +173,17 @@ export async function changeMemberPassword(
   memberId: number,
   formData: FormData,
 ): Promise<ChangePasswordState> {
-  const currentPassword = String(formData.get('currentPassword') ?? '');
+  const currentPassword = String(formData.get("currentPassword") ?? "");
 
-  const newPassword = String(formData.get('newPassword') ?? '');
+  const newPassword = String(formData.get("newPassword") ?? "");
 
-  const confirmPassword = String(formData.get('confirmPassword') ?? '');
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
   // 필수 입력 검증
   if (!currentPassword || !newPassword || !confirmPassword) {
     return {
       success: false,
-      message: '모든 항목을 입력해 주세요.',
+      message: "모든 항목을 입력해 주세요.",
     };
   }
 
@@ -189,7 +191,7 @@ export async function changeMemberPassword(
   if (newPassword !== confirmPassword) {
     return {
       success: false,
-      message: '새 비밀번호가 일치하지 않습니다.',
+      message: "새 비밀번호가 일치하지 않습니다.",
     };
   }
 
@@ -197,7 +199,7 @@ export async function changeMemberPassword(
   if (newPassword.length < 8) {
     return {
       success: false,
-      message: '새 비밀번호는 8자 이상 입력해 주세요.',
+      message: "새 비밀번호는 8자 이상 입력해 주세요.",
     };
   }
 
@@ -205,25 +207,51 @@ export async function changeMemberPassword(
   if (currentPassword === newPassword) {
     return {
       success: false,
-      message: '기존 비밀번호와 다른 비밀번호를 입력해 주세요.',
+      message: "기존 비밀번호와 다른 비밀번호를 입력해 주세요.",
     };
   }
 
   // 현재 비밀번호 검증 및 변경
+  // 탈퇴한 회원은 비밀번호 변경 불가
   const result = await pool.query(
     `UPDATE public.members
-     SET password = $1
-     WHERE id = $2
-       AND password = $3`,
+   SET password = $1
+   WHERE id = $2
+     AND password = $3
+     AND deleted_at IS NULL`,
     [newPassword, memberId, currentPassword],
   );
-
   const success = result.rowCount === 1;
 
   return {
     success,
     message: success
-      ? '비밀번호가 변경되었습니다.'
-      : '현재 비밀번호가 일치하지 않거나 회원정보를 찾을 수 없습니다.',
+      ? "비밀번호가 변경되었습니다."
+      : "현재 비밀번호가 일치하지 않거나 회원정보를 찾을 수 없습니다.",
   };
+}
+// 회원 탈퇴 (Soft Delete)
+// 기존 회원 및 주문 기록을 보존하고 탈퇴 일시만 저장한다.
+export async function deleteMemberAccount(memberId: number): Promise<boolean> {
+  const result = await pool.query(
+    `
+    UPDATE public.members AS m
+    SET deleted_at = NOW()
+    WHERE m.id = $1
+      AND m.deleted_at IS NULL
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.orders AS o
+        WHERE o.member_id = m.id
+          AND o.status IN (
+            'paid',
+            'preparing',
+            'ready'
+          )
+      )
+    `,
+    [memberId],
+  );
+
+  return result.rowCount === 1;
 }

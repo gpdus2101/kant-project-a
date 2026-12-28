@@ -42,3 +42,10 @@ ALTER TABLE public.options ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_option_groups ENABLE ROW LEVEL SECURITY;
 
 COMMIT;
+
+-- 회원 탈퇴 기능 (Soft Delete)
+-- 기존 회원 및 주문 내역을 보존하기 위해
+-- 회원 탈퇴 시 삭제 일시만 기록한다.
+
+ALTER TABLE public.members
+ADD COLUMN IF NOT EXISTS deleted_at timestamptz DEFAULT NULL;

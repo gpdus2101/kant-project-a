@@ -2,6 +2,7 @@
 
 import type { Members } from "@/types/admin";
 import Table, { type TableColumn } from "@/components/ui/Table";
+import Badge from "@/components/ui/Badge";
 
 //   id: number;
 //   email: string;
@@ -47,6 +48,16 @@ const columns: TableColumn<Members>[] = [
     header: "주소지",
     render: (m) => m.address,
     href: (m) => `/admin/members/${m.id}`,
+  },
+  // 회원 탈퇴 상태 표시
+  {
+    key: "deleted_at",
+    header: "회원 상태",
+    render: (m) => (
+      <Badge color={m.deleted_at ? "red" : "green"}>
+        {m.deleted_at ? "탈퇴" : "정상"}
+      </Badge>
+    ),
   },
 ];
 

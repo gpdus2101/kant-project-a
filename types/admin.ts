@@ -1,4 +1,4 @@
-import type { Order, OrderStatus } from "./order";
+import type { OrderStatus } from "./order";
 
 export type Admin = {
   id: number;
@@ -14,6 +14,7 @@ export type Members = {
   phone: string;
   created_at: Date;
   address: string | null;
+  deleted_at: Date | null; // 회원 탈퇴 일시
 };
 
 export type MemberOrder = {
