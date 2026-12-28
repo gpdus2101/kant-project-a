@@ -52,7 +52,7 @@ export default function HourlyStatsChart({ data }: HourlyStatsChartProps) {
                 dataKey="orderCount"
                 name="주문 수"
                 unit="건"
-                fill="#2340D9"
+                fill="#8FCDBB"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={40}
               />
