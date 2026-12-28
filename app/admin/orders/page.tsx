@@ -198,10 +198,8 @@ export default async function AdminOrderPage({
     return query ? `/admin/orders?${query}` : "/admin/orders";
   }
 
-  /**
-   * 상태 필터 탭 이동 시 현재 검색·날짜·정렬 조건은 유지하고 status만 바꾸는 URL 생성 함수
-   * - 탭 전환 시 page와 orderId는 초기화해 1페이지부터 새로 보여준다.
-   */
+  // 상태 필터 탭 이동 시 현재 검색·날짜·정렬 조건은 유지하고 status만 바꾸는 URL 생성 함수
+  // - 탭 전환 시 page와 orderId는 의도적으로 제외해 항상 1페이지부터 새로 보여준다.
   function buildStatusTabUrl(nextStatus?: OrderStatus) {
     const params = new URLSearchParams();
     if (nextStatus) params.set("status", nextStatus);
@@ -210,11 +208,14 @@ export default async function AdminOrderPage({
     if (fromDate) params.set("from", fromDate);
     if (toDate) params.set("to", toDate);
 
+    // 쿼리 파라미터가 하나도 없으면 깔끔하게 "/admin/orders"만 반환한다.
     const query = params.toString();
     return query ? `/admin/orders?${query}` : "/admin/orders";
   }
 
+  // hasSearchCondition: 목록이 비었을 때 "검색 결과 없음" vs "등록된 주문 없음" 문구를 구분하는 기준
   const hasSearchCondition = Boolean(validStatus || keyword || fromDate || toDate);
+  // hasActiveFilter: 정렬 변경까지 포함해 기본 상태와 달라졌을 때 "초기화" 버튼을 노출하는 기준
   const hasActiveFilter = hasSearchCondition || validSort !== "latest";
 
   return (
@@ -270,7 +271,7 @@ export default async function AdminOrderPage({
               defaultValue={toDate}
               className="w-40 shrink-0"
             />
-            {/* 주문번호 또는 회원명 검색어 입력창 */}
+            {/* 주문번호 또는 회원명 검색어 입력창 (좁은 화면에서 정렬 셀렉트가 줄바꿈될 수 있도록 min-w-48 부여) */}
             <Input
               type="search"
               name="q"
@@ -281,12 +282,13 @@ export default async function AdminOrderPage({
               className="min-w-48 flex-1"
             />
 
+            {/* 값 변경 시 즉시 폼을 제출해 URL의 sort 쿼리를 갱신하는 정렬 셀렉트박스 */}
             <OrderSortSelect sort={validSort} />
 
             <Button size="md" type="submit">
               검색
             </Button>
-            {/* 적용된 상태·날짜·검색어·정렬 조건을 한 번에 초기화 */}
+            {/* 적용된 상태·날짜·검색어·정렬 조건을 한 번에 비우고 기본 화면(/admin/orders)으로 복귀 */}
             {hasActiveFilter && <ResetLink href="/admin/orders" />}
           </form>
         </Card>
@@ -294,7 +296,7 @@ export default async function AdminOrderPage({
         {/* 목록 + 상세 좌우 분할 */}
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
           <div className="min-w-0 xl:flex-1">
-            {/* 조회된 총 주문 건수 표시 */}
+            {/* 현재 상태·검색·날짜 필터가 모두 반영된 총 주문 건수 표시 (tabular-nums로 숫자 폭 고정) */}
             <div className="mb-2 flex items-center justify-between text-sm text-[#5E6472]">
               <p>
                 총{" "}
@@ -306,6 +308,7 @@ export default async function AdminOrderPage({
             </div>
 
             {/* 팀 공용 Table 컴포넌트에 columns와 현재 페이지 구간(pagedItems) 전달 */}
+            {/* 필터·검색 조건 유무에 따라 빈 결과 안내 문구를 다르게 표시 */}
             <Table
               columns={visibleColumns}
               data={pagedItems}
