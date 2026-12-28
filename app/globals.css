@@ -72,6 +72,13 @@ body:has([data-balance]:not([style*="none"])) .shop-footer {
     background: transparent;
     border: none;
   }
+  /* 결과 화면은 스크롤되므로 배경과 같은 색으로 헤더를 채움 */
+  body:has([data-balance-result]:not([style*="none"])[data-left="espresso"]) .shop-header {
+    background: linear-gradient(90deg, #2a1510 50%, #ddb892 50%);
+  }
+  body:has([data-balance-result]:not([style*="none"])[data-left="citrus"]) .shop-header {
+    background: linear-gradient(90deg, #ffb39c 50%, #c7b5ea 50%);
+  }
   body:has([data-balance]:not([style*="none"])) .shop-header-bar {
     background: currentColor;
   }

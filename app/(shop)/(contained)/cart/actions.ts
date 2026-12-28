@@ -8,13 +8,51 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
-import { isValidQuantity, MAX_REQUEST_LENGTH, resolveOptions, type MenuSelection } from "@/lib/menu-options";
+import {
+    getDefaultQuantities,
+    getTemps,
+    isValidQuantity,
+    MAX_REQUEST_LENGTH,
+    resolveOptions,
+    type MenuSelection,
+    type Temp,
+} from "@/lib/menu-options";
 import { getMenu, getMenuOptionGroups } from "@/lib/menus";
 import { getSessionUserId } from "@/lib/session";
 import type { CartActionResult } from "@/types/cart";
 
 export type AddToCartResult = "ok" | "login" | "invalid" | "error";
+
+const MAX_MENUS_PER_ADD = 100; // 한 번에 담을 수 있는 메뉴 종류 수
+
+// [회원 id, 메뉴 id, 수량, 옵션, 옵션 추가금]
+type CartItemValues = [number, number, number, string[], number];
+
+// 장바구니에 한 줄 저장 (트랜잭션 안에서는 pool 대신 client를 전달)
+async function upsertCartItem(db: Pick<PoolClient, "query">, values: CartItemValues) {
+    // 같은 메뉴·옵션이 있으면 수량 합치기 (최대 99개)
+    const updated = await db.query(
+        `UPDATE public.cart_items
+         SET quantity = LEAST(quantity + $3::int, 99), option_price = $5::int
+         WHERE id = (
+             SELECT id FROM public.cart_items
+             WHERE member_id = $1 AND product_id = $2 AND options = $4::text[]
+             ORDER BY id LIMIT 1
+         )`,
+        values,
+    );
+
+    // 없으면 새로 추가
+    if (updated.rowCount === 0) {
+        await db.query(
+            `INSERT INTO public.cart_items (member_id, product_id, quantity, options, option_price)
+             VALUES ($1, $2, $3, $4, $5)`,
+            values,
+        );
+    }
+}
 
 /**
  * [함수 역할]
@@ -39,34 +77,65 @@ export async function addToCart(productId: number, selection: MenuSelection): Pr
 
         // 요청 사항 컬럼이 없어 options에 함께 저장
         const options = request ? [...resolved.options, `요청: ${request}`] : resolved.options;
-        const values = [memberId, productId, selection.quantity, options, resolved.optionPrice];
+        const values: CartItemValues = [memberId, productId, selection.quantity, options, resolved.optionPrice];
 
-        // 같은 메뉴·옵션이 있으면 수량 합치기 (최대 99개)
-        const updated = await pool.query(
-            `UPDATE public.cart_items
-             SET quantity = LEAST(quantity + $3::int, 99), option_price = $5::int
-             WHERE id = (
-                 SELECT id FROM public.cart_items
-                 WHERE member_id = $1 AND product_id = $2 AND options = $4::text[]
-                 ORDER BY id LIMIT 1
-             )`,
-            values,
-        );
-
-        // 없으면 새로 추가
-        if (updated.rowCount === 0) {
-            await pool.query(
-                `INSERT INTO public.cart_items (member_id, product_id, quantity, options, option_price)
-                 VALUES ($1, $2, $3, $4, $5)`,
-                values,
-            );
-        }
+        await upsertCartItem(pool, values);
 
         // 장바구니 페이지와 헤더 배지 갱신
         revalidatePath("/", "layout");
         return "ok";
     } catch (error) {
         console.error("장바구니 담기 실패", error);
+        return "error";
+    }
+}
+
+/**
+ * [함수 역할]
+ * 여러 메뉴를 기본 옵션으로 1잔씩 한 번에 담는다. (하나라도 담을 수 없으면 전부 취소)
+ * - 사용처: components/balance/BalancePicker.tsx
+ */
+export async function addMenusToCart(productIds: number[], temp: Temp): Promise<AddToCartResult> {
+    const memberId = await getSessionUserId();
+    if (!memberId) return "login";
+
+    // 브라우저에서 온 값 검증
+    if (!Array.isArray(productIds) || productIds.length === 0 || productIds.length > MAX_MENUS_PER_ADD)
+        return "invalid";
+    if (!productIds.every(id => Number.isInteger(id))) return "invalid";
+
+    try {
+        const items = await Promise.all(
+            [...new Set(productIds)].map(async (productId): Promise<CartItemValues | null> => {
+                const [menu, groups] = await Promise.all([getMenu(productId), getMenuOptionGroups(productId)]);
+                if (!menu) return null;
+                const resolved = resolveOptions(menu.temp_option, groups, {
+                    temp: getTemps(menu.temp_option).length > 0 ? temp : null,
+                    optionQuantities: getDefaultQuantities(groups),
+                });
+                return resolved && [memberId, productId, 1, resolved.options, resolved.optionPrice];
+            }),
+        );
+        const validItems = items.filter(item => item !== null);
+        if (validItems.length !== items.length) return "invalid";
+
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN");
+            for (const item of validItems) await upsertCartItem(client, item);
+            await client.query("COMMIT");
+        } catch (error) {
+            await client.query("ROLLBACK").catch(() => {});
+            throw error;
+        } finally {
+            client.release();
+        }
+
+        // 장바구니 페이지와 헤더 배지 갱신
+        revalidatePath("/", "layout");
+        return "ok";
+    } catch (error) {
+        console.error("추천 메뉴 담기 실패", error);
         return "error";
     }
 }

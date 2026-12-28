@@ -1,20 +1,14 @@
 // 반반 질문 화면 (밝기·확대 효과는 globals.css)
 import Link from "next/link";
 import HalfCup from "@/components/balance/HalfCup";
+import SkipQuestionLink from "@/components/balance/SkipQuestionLink";
+import { themeClass } from "@/components/balance/theme";
 import {
     getPreviousHref,
     getQuestion,
     type BalanceAnswers,
     type BalanceChoice,
-    type BalanceTheme,
 } from "@/lib/balance";
-
-const themeClass: Record<BalanceTheme, { box: string; text: string; button: string }> = {
-    espresso: { box: "bg-[#2A1510]", text: "text-[#F6DDB8]", button: "bg-[#F6DDB8] text-[#2A1510]" },
-    citrus: { box: "bg-[#FFB39C]", text: "text-[#5C1220]", button: "bg-[#5C1220] text-[#FFE9E0]" },
-    latte: { box: "bg-[#DDB892]", text: "text-[#3A1D10]", button: "bg-[#3A1D10] text-[#FBEBD8]" },
-    berry: { box: "bg-[#C7B5EA]", text: "text-[#33174F]", button: "bg-[#33174F] text-[#F1EAFE]" },
-};
 
 function HalfLink({ choice, side }: { choice: BalanceChoice; side: "left" | "right" }) {
     const theme = themeClass[choice.theme];
@@ -99,9 +93,7 @@ export default function BalanceQuestion({ answers }: { answers: BalanceAnswers }
                         </Link>
                     )}
                 </p>
-                <Link href="/home" className={`${linkClass} ${themeClass[right.theme].text}`}>
-                    질문 없이 메뉴 고르기
-                </Link>
+                <SkipQuestionLink className={`${linkClass} ${themeClass[right.theme].text}`} />
             </div>
         </section>
     );
