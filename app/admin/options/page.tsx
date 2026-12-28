@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import OptionGroupForm from "@/components/admin/OptionGroupForm";
+import OptionGroupList from "@/components/admin/OptionGroupList";
 import PageHeader from "@/components/admin/PageHeader";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
 import { isAdminLoggedIn } from "@/lib/dal";
-
-const TABS = [
-    { value: "options", label: "옵션", href: "/admin/options" },
-    { value: "badges", label: "배지", href: "/admin/options?tab=badges" },
-];
+import { getAdminOptionGroups, getOptionGroupMenus } from "@/lib/options";
 
 export default async function OptionsPage({ searchParams }: PageProps<"/admin/options">) {
     const loggedIn = await isAdminLoggedIn();
@@ -16,29 +13,34 @@ export default async function OptionsPage({ searchParams }: PageProps<"/admin/op
         redirect("/admin/login");
     }
 
-    const { tab } = await searchParams;
-    const activeTab = TABS.find(t => t.value === tab) ?? TABS[0];
+    // groupId: 숫자면 수정, "new"면 등록, 없거나 잘못된 값이면 첫 번째 그룹
+    const { groupId } = await searchParams;
+    const groups = await getAdminOptionGroups();
+    const selectedGroup =
+        groupId === "new" ? undefined : (groups.find(group => String(group.id) === groupId) ?? groups[0]);
+    const menus = selectedGroup ? await getOptionGroupMenus(selectedGroup.id) : [];
+    const nextSortOrder = Math.max(0, ...groups.map(group => group.sort_order)) + 1;
 
     return (
         <div className="w-full">
-            <PageHeader title="옵션/배지 관리" />
+            <PageHeader
+                title="옵션 관리"
+                actions={
+                    <Link href="/admin/options?groupId=new" scroll={false}>
+                        <Button variant="primary">+ 옵션 그룹 추가</Button>
+                    </Link>
+                }
+            />
 
-            <Card className="mb-4">
-                <nav aria-label="옵션/배지 탭" className="flex flex-wrap gap-2">
-                    {TABS.map(t => {
-                        const isActive = t.value === activeTab.value;
-                        return (
-                            <Link key={t.value} href={t.href} aria-current={isActive ? "page" : undefined}>
-                                <Button size="sm" variant={isActive ? "primary" : "secondary"}>
-                                    {t.label}
-                                </Button>
-                            </Link>
-                        );
-                    })}
-                </nav>
-            </Card>
-
-            <p className="py-8 text-center text-gray-500">{activeTab.label} 관리 기능은 준비 중입니다.</p>
+            {/* 그룹 목록 + 등록·수정 폼 */}
+            <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
+                <div className="xl:w-75 xl:shrink-0">
+                    <OptionGroupList groups={groups} selectedId={selectedGroup?.id} />
+                </div>
+                <div className="min-w-0 xl:flex-1">
+                    <OptionGroupForm group={selectedGroup} menus={menus} nextSortOrder={nextSortOrder} />
+                </div>
+            </div>
         </div>
     );
 }

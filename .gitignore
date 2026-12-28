@@ -18,7 +18,7 @@
 /out/
 
 # production
-/build
+/buildf
 
 # misc
 .DS_Store
@@ -61,3 +61,5 @@ next-env.d.ts
 /.claude/
 
 AGENTS.md
+
+/generated_images

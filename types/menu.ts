@@ -31,5 +31,5 @@ export type MenuField = Exclude<keyof Menu, "id">;
 // 등록·수정 액션 결과
 export type MenuFormState = {
     message: string; // 안내 문구
-    errors: Partial<Record<MenuField, string>>; // 항목별 오류 문구
+    errors: Partial<Record<MenuField | "option_group_ids", string>>; // 항목별 오류 문구
 };

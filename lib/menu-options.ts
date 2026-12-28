@@ -43,6 +43,17 @@ export function isGroupVisible(group: OptionGroup, temp: Temp | null) {
     return !group.ice_only || temp === "ICE";
 }
 
+// 관리자 화면용 그룹 설명. 예) "필수 · 단일 선택", "선택 · 수량 (최대 3) · ICE만"
+export function getGroupSummary({ is_required, ice_only, options }: OptionGroup) {
+    const maxQuantity = Math.max(1, ...options.map(option => option.max_quantity));
+    const rule = is_required
+        ? "필수 · 단일 선택"
+        : maxQuantity > 1
+          ? `선택 · 수량 (최대 ${maxQuantity})`
+          : "선택 · 다중 선택";
+    return ice_only ? `${rule} · ICE만` : rule;
+}
+
 const isIntegerBetween = (value: unknown, min: number, max: number) =>
     Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 
