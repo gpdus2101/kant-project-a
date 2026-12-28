@@ -2,21 +2,39 @@
 
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState, type FormEvent } from "react";
 import Button from "@/components/ui/Button";
+import { isValidEmail } from "@/lib/utils";
 
 type UserSignupFormProps = {
   action: (prev: string, formData: FormData) => Promise<string>;
 };
 
+const EMAIL_ERROR_MESSAGE =
+  "올바른 이메일 형식을 입력해 주세요. (예: user@example.com)";
+
 const inputClass =
   "h-11 w-full rounded-lg border border-[#D7DBE3] bg-white px-3.5 text-sm text-[#151821] placeholder:text-[#A0A6B3] outline-none duration-200 focus:border-(--color-main) focus:ring-2 focus:ring-(--color-main)/15";
 
+const errorInputClass =
+  "h-11 w-full rounded-lg border border-red-500 bg-white px-3.5 text-sm text-[#151821] placeholder:text-[#A0A6B3] outline-none duration-200 focus:border-red-500 focus:ring-2 focus:ring-red-500/15";
+
 export default function SignupForm({ action }: UserSignupFormProps) {
   const [state, formAction, pending] = useActionState(action, "");
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const emailInputRef = useRef<HTMLInputElement>(null);
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    if (!isValidEmail(email)) {
+      e.preventDefault();
+      setEmailError(EMAIL_ERROR_MESSAGE);
+      emailInputRef.current?.focus();
+    }
+  }
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
         <label
           htmlFor="userEmailSignup"
@@ -25,14 +43,44 @@ export default function SignupForm({ action }: UserSignupFormProps) {
           이메일 *
         </label>
         <input
+          ref={emailInputRef}
           id="userEmailSignup"
           type="email"
           name="email"
           autoComplete="email"
           placeholder="user@example.com"
           required
-          className={inputClass}
+          value={email}
+          onChange={(e) => {
+            const nextValue = e.target.value;
+            setEmail(nextValue);
+            if (
+              emailError &&
+              (nextValue.trim().length === 0 || isValidEmail(nextValue))
+            ) {
+              setEmailError("");
+            }
+          }}
+          onBlur={() => {
+            if (email.trim().length > 0 && !isValidEmail(email)) {
+              setEmailError(EMAIL_ERROR_MESSAGE);
+            } else {
+              setEmailError("");
+            }
+          }}
+          aria-invalid={emailError ? true : undefined}
+          aria-describedby={emailError ? "userEmailSignup-error" : undefined}
+          className={emailError ? errorInputClass : inputClass}
         />
+        {emailError && (
+          <p
+            id="userEmailSignup-error"
+            role="alert"
+            className="text-xs text-red-600"
+          >
+            {emailError}
+          </p>
+        )}
       </div>
       <div className="flex flex-col gap-1.5">
         <label

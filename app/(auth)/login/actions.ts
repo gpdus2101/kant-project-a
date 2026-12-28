@@ -3,6 +3,7 @@
 "use server";
 
 import { pool } from "@/lib/db";
+import { normalizeEmail } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSession, deleteSession } from "@/lib/session";
@@ -11,8 +12,8 @@ export async function checkUser(
   _prev: string,
   formData: FormData,
 ): Promise<string> {
-  const userEmail = String(formData.get("email")).trim();
-  const userPassword = String(formData.get("password"));
+  const userEmail = normalizeEmail(formData.get("email"));
+  const userPassword = String(formData.get("password") ?? "");
 
   try {
     // 회원 탈퇴 기능 연동:
@@ -21,7 +22,7 @@ export async function checkUser(
       `
   SELECT id, email, password
   FROM public.members
-  WHERE email = $1
+  WHERE LOWER(email) = $1
     AND deleted_at IS NULL
   `,
       [userEmail],
