@@ -9,6 +9,7 @@ import { MENU_CATEGORIES } from "@/lib/menu-filters";
 import { TEMP_OPTION_LABEL, type MenuField, type MenuFormState } from "@/types/menu";
 
 const LOGIN_REQUIRED = "관리자 로그인이 필요합니다.";
+const CHECK_INPUT = "입력한 내용을 확인해 주세요.";
 const MAX_INTEGER = 2147483647; // DB integer 최댓값
 const MAX_DECIMAL = 99999.9; // DB numeric(6,1) 최댓값
 
@@ -72,23 +73,85 @@ function parseMenuForm(formData: FormData) {
         url("source_url"),
     ];
 
-    return { values, errors, hasError: Object.keys(errors).length > 0 };
+    // 체크한 옵션 그룹 id (중복 제거)
+    const groupIds = [...new Set(formData.getAll("option_group_ids").map(Number))];
+    if (groupIds.some(id => !Number.isInteger(id) || id < 1 || id > MAX_INTEGER)) {
+        errors.option_group_ids = "옵션 그룹을 다시 선택해 주세요.";
+    }
+
+    return { values, groupIds, errors, hasError: Object.keys(errors).length > 0 };
+}
+
+// 고른 옵션 그룹 확인 (문제가 있으면 오류 문구 반환)
+async function checkOptionGroups(groupIds: number[]): Promise<string> {
+    if (groupIds.length === 0) return "";
+
+    const result = await pool.query<{ name: string }>(
+        "SELECT name FROM public.option_groups WHERE id = ANY($1::int[])",
+        [groupIds],
+    );
+    if (result.rows.length !== groupIds.length) return "삭제된 옵션 그룹이 있습니다. 새로고침 후 다시 선택해 주세요.";
+    if (new Set(result.rows.map(row => row.name)).size !== groupIds.length) {
+        return "그룹명이 같은 옵션 그룹은 하나만 선택할 수 있습니다.";
+    }
+    return "";
+}
+
+// 메뉴와 옵션 그룹 연결을 한 번에 저장 (중간에 실패하면 전부 취소). 메뉴가 없으면 false
+async function saveMenuWithGroups(sql: string, values: unknown[], groupIds: number[]): Promise<boolean> {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const saved = await client.query<{ id: number }>(sql, values);
+        if (saved.rowCount === 0) {
+            await client.query("ROLLBACK");
+            return false;
+        }
+        const menuId = saved.rows[0].id;
+
+        // 체크 해제한 연결은 지우고, 새로 체크한 연결만 추가
+        await client.query(
+            "DELETE FROM public.product_option_groups WHERE product_id = $1 AND group_id <> ALL($2::int[])",
+            [menuId, groupIds],
+        );
+        await client.query(
+            `INSERT INTO public.product_option_groups (product_id, group_id)
+             SELECT $1::int, unnest($2::int[])
+             ON CONFLICT DO NOTHING`,
+            [menuId, groupIds],
+        );
+
+        await client.query("COMMIT");
+        return true;
+    } catch (error) {
+        // 연결이 끊긴 경우 ROLLBACK도 실패할 수 있어 원래 오류를 유지한다
+        await client.query("ROLLBACK").catch(() => {});
+        throw error;
+    } finally {
+        client.release();
+    }
 }
 
 // 메뉴 등록 (성공 시 목록 첫 페이지로 이동)
 export async function createMenu(_prev: MenuFormState, formData: FormData): Promise<MenuFormState> {
     if (!(await isAdminLoggedIn())) return { message: LOGIN_REQUIRED, errors: {} };
 
-    const { values, errors, hasError } = parseMenuForm(formData);
-    if (hasError) return { message: "입력한 내용을 확인해 주세요.", errors };
+    const { values, groupIds, errors, hasError } = parseMenuForm(formData);
+    if (hasError) return { message: CHECK_INPUT, errors };
 
     try {
-        await pool.query(
+        const groupError = await checkOptionGroups(groupIds);
+        if (groupError) return { message: CHECK_INPUT, errors: { option_group_ids: groupError } };
+
+        await saveMenuWithGroups(
             `INSERT INTO public.products
                 (name, brand, category, price, temp_option, calories, carbs_g, protein_g, fat_g, sugar_g,
                  sodium_mg, caffeine_mg, image_url, source_url)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+             RETURNING id`,
             values,
+            groupIds,
         );
     } catch (error) {
         console.error("메뉴 등록 실패", error);
@@ -104,19 +167,24 @@ export async function createMenu(_prev: MenuFormState, formData: FormData): Prom
 export async function updateMenu(id: number, _prev: MenuFormState, formData: FormData): Promise<MenuFormState> {
     if (!(await isAdminLoggedIn())) return { message: LOGIN_REQUIRED, errors: {} };
 
-    const { values, errors, hasError } = parseMenuForm(formData);
-    if (hasError) return { message: "입력한 내용을 확인해 주세요.", errors };
+    const { values, groupIds, errors, hasError } = parseMenuForm(formData);
+    if (hasError) return { message: CHECK_INPUT, errors };
 
     try {
-        const result = await pool.query(
+        const groupError = await checkOptionGroups(groupIds);
+        if (groupError) return { message: CHECK_INPUT, errors: { option_group_ids: groupError } };
+
+        const updated = await saveMenuWithGroups(
             `UPDATE public.products
              SET name = $1, brand = $2, category = $3, price = $4, temp_option = $5, calories = $6, carbs_g = $7,
                  protein_g = $8, fat_g = $9, sugar_g = $10, sodium_mg = $11, caffeine_mg = $12, image_url = $13,
                  source_url = $14
-             WHERE id = $15`,
+             WHERE id = $15
+             RETURNING id`,
             [...values, id],
+            groupIds,
         );
-        if (result.rowCount === 0) return { message: "메뉴를 찾을 수 없습니다.", errors: {} };
+        if (!updated) return { message: "메뉴를 찾을 수 없습니다.", errors: {} };
     } catch (error) {
         console.error("메뉴 수정 실패", error);
         return { message: "메뉴 수정에 실패했습니다.", errors: {} };

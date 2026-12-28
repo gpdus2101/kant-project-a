@@ -18,7 +18,7 @@ const gnbItems = [
     href: "/admin/menus",
   },
   {
-    label: "옵션/배지 관리",
+    label: "옵션 관리",
     href: "/admin/options",
   },
   {

@@ -1,4 +1,5 @@
 import { getAdminMenus, getMenu } from "@/lib/menus";
+import { getAdminOptionGroups, getMenuOptionGroupIds } from "@/lib/options";
 import { TEMP_OPTION_LABEL, type Menu } from "@/types/menu";
 import Link from "next/link";
 import Table, { type TableColumn } from "@/components/ui/Table";
@@ -98,6 +99,12 @@ export default async function MenusPage({ searchParams }: PageProps<"/admin/menu
     ]);
     const isPanelOpen = isCreating || selectedMenu !== undefined;
 
+    // 패널에서 고를 옵션 그룹과 이미 연결된 그룹 조회
+    const [optionGroups, linkedGroupIds] = await Promise.all([
+        isPanelOpen ? getAdminOptionGroups() : [],
+        selectedMenu ? getMenuOptionGroupIds(selectedMenu.id) : [],
+    ]);
+
     // 페이지 번호를 유지한 패널 열기·닫기 주소
     const buildMenusUrl = (nextMenuId?: number | "new") => {
         const params = new URLSearchParams();
@@ -140,7 +147,12 @@ export default async function MenusPage({ searchParams }: PageProps<"/admin/menu
                         aria-label={selectedMenu ? "메뉴 상세" : "메뉴 등록"}
                         className="xl:sticky xl:top-6 xl:w-90 xl:shrink-0"
                     >
-                        <MenuPanel menu={selectedMenu} closeHref={buildMenusUrl()} />
+                        <MenuPanel
+                            menu={selectedMenu}
+                            optionGroups={optionGroups}
+                            linkedGroupIds={linkedGroupIds}
+                            closeHref={buildMenusUrl()}
+                        />
                     </aside>
                 )}
             </div>

@@ -9,7 +9,9 @@ import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
 import { MENU_CATEGORIES } from "@/lib/menu-filters";
+import { getGroupSummary } from "@/lib/menu-options";
 import { TEMP_OPTION_LABEL, type Menu, type MenuField } from "@/types/menu";
+import type { AdminOptionGroup } from "@/types/option";
 
 const CATEGORY_OPTIONS = [
     { value: "", label: "선택" },
@@ -33,6 +35,8 @@ const NUTRITION_FIELDS = [
 
 type MenuFormProps = {
     menu?: Menu; // 있으면 수정, 없으면 등록
+    optionGroups: AdminOptionGroup[]; // 고를 수 있는 옵션 그룹 전체
+    linkedGroupIds: number[]; // 이 메뉴에 연결된 옵션 그룹 id
     closeHref: string; // 삭제 후 이동할 주소
 };
 
@@ -42,7 +46,7 @@ export default function MenuForm(props: MenuFormProps) {
     return <MenuFormBody key={`${props.menu?.id ?? "new"}-${bfcacheId}`} {...props} />;
 }
 
-function MenuFormBody({ menu, closeHref }: MenuFormProps) {
+function MenuFormBody({ menu, optionGroups, linkedGroupIds, closeHref }: MenuFormProps) {
     const router = useRouter();
     const [state, formAction, saving] = useActionState(menu ? updateMenu.bind(null, menu.id) : createMenu, {
         message: "",
@@ -51,6 +55,7 @@ function MenuFormBody({ menu, closeHref }: MenuFormProps) {
     const [deleting, startDelete] = useTransition();
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [deleteError, setDeleteError] = useState("");
+    const [groupIds, setGroupIds] = useState(linkedGroupIds);
     const pending = saving || deleting;
 
     // 검증 오류 시 입력값이 유지되도록 직접 실행
@@ -59,6 +64,15 @@ function MenuFormBody({ menu, closeHref }: MenuFormProps) {
         const formData = new FormData(e.currentTarget);
         setDeleteError("");
         startTransition(() => formAction(formData));
+    };
+
+    // 그룹명이 같으면 손님 화면에 같은 옵션이 두 번 나오므로 하나만 선택되게 한다
+    const toggleGroup = (group: AdminOptionGroup, checked: boolean) => {
+        const sameNameIds = optionGroups.filter(g => g.name === group.name).map(g => g.id);
+        setGroupIds(prev => {
+            const others = prev.filter(id => id !== group.id && !(checked && sameNameIds.includes(id)));
+            return checked ? [...others, group.id] : others;
+        });
     };
 
     const handleDelete = () => {
@@ -115,6 +129,41 @@ function MenuFormBody({ menu, closeHref }: MenuFormProps) {
                     )}
                 </div>
             </div>
+
+            <fieldset className="border-t border-[#e3e6ec] pt-4">
+                <legend className="sr-only">옵션 그룹</legend>
+                <p aria-hidden="true" className="text-sm font-medium text-[#151821]">
+                    옵션 그룹
+                </p>
+                <p className="mt-1 mb-2 text-xs text-[#5E6472]">그룹명이 같은 옵션은 하나만 선택됩니다.</p>
+                {optionGroups.length === 0 ? (
+                    <p className="text-xs text-[#5E6472]">등록된 옵션 그룹이 없습니다.</p>
+                ) : (
+                    <ul className="flex flex-col gap-1">
+                        {optionGroups.map(group => (
+                            <li key={group.id}>
+                                <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-[#151821] hover:bg-gray-50">
+                                    <input
+                                        type="checkbox"
+                                        name="option_group_ids"
+                                        value={group.id}
+                                        checked={groupIds.includes(group.id)}
+                                        onChange={e => toggleGroup(group, e.target.checked)}
+                                        className="h-4 w-4 shrink-0 cursor-pointer accent-(--color-main)"
+                                    />
+                                    <span className="min-w-0 flex-1 truncate">{group.admin_name}</span>
+                                    <span className="shrink-0 text-xs text-[#5E6472]">{getGroupSummary(group)}</span>
+                                </label>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                {state.errors.option_group_ids && (
+                    <p role="alert" className="mt-1.5 text-xs text-red-600">
+                        {state.errors.option_group_ids}
+                    </p>
+                )}
+            </fieldset>
 
             <fieldset className="border-t border-[#e3e6ec] pt-4">
                 <legend className="sr-only">영양 정보</legend>
