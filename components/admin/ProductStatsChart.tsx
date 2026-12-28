@@ -17,11 +17,11 @@ import {
 
 // 카테고리별 차트 색상
 const CATEGORY_COLORS: Record<string, string> = {
-  커피: "#2340D9",
-  음료: "#73B5ED",
-  "프라페·스무디": "#F1A9BD",
-  티: "#A7A3DF",
-  "에이드·주스": "#F5CD75",
+  커피: "#8EAFE0",
+  음료: "#8FCDBB",
+  "프라페·스무디": "#E9AFC3",
+  티: "#ABA0D4",
+  "에이드·주스": "#F2D28B",
 };
 
 // 상품 판매 통계 차트
@@ -149,7 +149,7 @@ export default function ProductStatsChart({
               <Bar
                 dataKey="quantity"
                 name="판매량"
-                fill="#2340D9"
+                fill="#ABA0D4"
                 radius={[0, 4, 4, 0]}
                 maxBarSize={35}
               />
