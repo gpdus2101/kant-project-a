@@ -86,7 +86,7 @@ export default function OrderDetail({ order, closeHref }: OrderDetailProps) {
             <ul className="space-y-2 text-sm text-[#5E6472]">
               <li>회원</li>
               <li>결제 수단</li>
-              <li>쿠폰 할인</li>
+              {/* <li>쿠폰 할인</li> */}
               <li>결제 금액</li>
               <li>픽업 시간</li>
             </ul>
@@ -95,7 +95,7 @@ export default function OrderDetail({ order, closeHref }: OrderDetailProps) {
                 [{order.recipient_name}] · {order.recipient_phone}
               </li>
               <li>카드 (모의)</li>
-              <li>- ₩ 0</li>
+              {/* <li>- ₩ 0</li> */}
               <li>₩ {order.total_price.toLocaleString("ko-KR")}</li>
               <li>지금 바로</li>
             </ul>
