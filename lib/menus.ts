@@ -3,6 +3,7 @@ import { pool } from "@/lib/db";
 import { getPaging, type PageParam } from "@/lib/paginate";
 import { Menu } from "@/types/menu";
 import type { BalanceAnswers } from "@/lib/balance";
+import type { OptionGroup } from "@/lib/menu-options";
 import { SortValue } from "@/lib/menu-filters";
 
 type MenuFilters = {
@@ -109,10 +110,9 @@ export async function getNewMenus(limit: number): Promise<Menu[]> {
 export async function getRecommendedMenus(limit: number): Promise<Menu[]> {
     await connection();
 
-    const result = await pool.query<Menu>(
-        `SELECT * FROM public.products ORDER BY ${ORDER_BY.popular} LIMIT $1`,
-        [limit],
-    );
+    const result = await pool.query<Menu>(`SELECT * FROM public.products ORDER BY ${ORDER_BY.popular} LIMIT $1`, [
+        limit,
+    ]);
     return result.rows;
 }
 
@@ -137,4 +137,23 @@ export async function getMenu(id: number): Promise<Menu | undefined> {
 
     const result = await pool.query<Menu>("SELECT * FROM public.products WHERE id = $1", [id]);
     return result.rows[0];
+}
+
+export async function getMenuOptionGroups(productId: number): Promise<OptionGroup[]> {
+    await connection();
+    const result = await pool.query<OptionGroup>(
+        `SELECT g.id, g.name, g.is_required, g.ice_only,
+                json_agg(json_build_object(
+                    'id', o.id, 'name', o.name, 'summary', o.summary, 'charge', o.charge,
+                    'is_default', o.is_default, 'max_quantity', o.max_quantity
+                ) ORDER BY o.id) AS options
+         FROM public.product_option_groups pg
+         JOIN public.option_groups g ON g.id = pg.group_id
+         JOIN public.options o ON o.group_id = g.id
+         WHERE pg.product_id = $1
+         GROUP BY g.id
+         ORDER BY g.sort_order`,
+        [productId],
+    );
+    return result.rows;
 }

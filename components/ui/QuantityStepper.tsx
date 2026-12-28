@@ -12,6 +12,7 @@ type QuantityStepperProps = {
   min?: number; // 최소 허용 수량 (기본값 1)
   max?: number; // 최대 허용 수량 (기본값 99, DB CHECK 제약조건과 동일)
   disabled?: boolean; // 서버 요청 처리 중일 때 버튼을 일시 잠그기 위한 플래그
+  label?: string; // 스크린리더용 이름 (기본값 "수량")
 };
 
 export default function QuantityStepper({
@@ -20,17 +21,22 @@ export default function QuantityStepper({
   min = 1,
   max = 99,
   disabled = false,
+  label = "수량",
 }: QuantityStepperProps) {
   // 최소·최대 경계에 도달했는지 미리 계산해 각 방향 버튼을 비활성화한다.
   const isMin = value <= min;
   const isMax = value >= max;
 
   return (
-    <div className="inline-flex items-center rounded-lg border border-[#D7DBE3] bg-white">
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex items-center rounded-lg border border-[#D7DBE3] bg-white"
+    >
       {/* 수량 감소(−) 버튼: min 이하로 내려가지 않도록 disabled + Math.max 이중 방어 */}
       <button
         type="button"
-        aria-label="수량 감소"
+        aria-label={`${label} 감소`}
         disabled={disabled || isMin}
         onClick={() => onChange(Math.max(min, value - 1))}
         className="flex h-8 w-8 cursor-pointer items-center justify-center text-sm font-medium text-[#151821] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
@@ -49,7 +55,7 @@ export default function QuantityStepper({
       {/* 수량 증가(+) 버튼: max 이상으로 올라가지 않도록 disabled + Math.min 이중 방어 */}
       <button
         type="button"
-        aria-label="수량 증가"
+        aria-label={`${label} 증가`}
         disabled={disabled || isMax}
         onClick={() => onChange(Math.min(max, value + 1))}
         className="flex h-8 w-8 cursor-pointer items-center justify-center text-sm font-medium text-[#151821] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"

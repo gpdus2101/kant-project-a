@@ -7,70 +7,68 @@
  */
 "use server";
 
-import { pool } from "@/lib/db";
-import { CartActionResult } from "@/types/cart";
-import { getSessionUserId } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { pool } from "@/lib/db";
+import { isValidQuantity, MAX_REQUEST_LENGTH, resolveOptions, type MenuSelection } from "@/lib/menu-options";
+import { getMenu, getMenuOptionGroups } from "@/lib/menus";
+import { getSessionUserId } from "@/lib/session";
+import type { CartActionResult } from "@/types/cart";
+
+export type AddToCartResult = "ok" | "login" | "invalid" | "error";
 
 /**
  * [함수 역할]
- * 메뉴 1건을 장바구니에 담는다.
- * - 동일 상품(product_id) + 동일 옵션(options)이 이미 있으면 기존 행의 수량을 합산(UPDATE)하고,
- *   옵션이 다르면 별도의 새 행으로 추가(INSERT)한다.
- * - 사용처: components/cart/AddToCartButton.tsx
+ * 메뉴 1건을 장바구니에 담는다. (추가금은 서버에서 DB 값으로 계산)
+ * - 같은 메뉴·옵션이 이미 있으면 수량을 합치고, 없으면 새로 추가한다.
+ * - 사용처: components/menu/MenuOptionForm.tsx
  */
-export async function addToCartAction(
-  productId: number,
-  quantity: number = 1,
-  options: string[] = [],
-  optionPrice: number = 0,
-): Promise<CartActionResult> {
-  // 1단계(보안): 세션 쿠키(JWT)에서 로그인한 회원 ID를 꺼낸다. 비로그인이면 즉시 차단.
-  const memberId = await getSessionUserId();
-  if (!memberId) {
-    return { success: false, message: "로그인이 필요합니다." };
-  }
+export async function addToCart(productId: number, selection: MenuSelection): Promise<AddToCartResult> {
+    const memberId = await getSessionUserId();
+    if (!memberId) return "login";
 
-  // 2단계(입력 검증): DB CHECK 제약조건(1~99) 위반을 막기 위해 DB 접근 전에 수량 범위를 먼저 검사한다.
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-    return { success: false, message: "수량은 1~99개 사이여야 합니다." };
-  }
+    // 브라우저에서 온 값 검증
+    if (!Number.isInteger(productId) || !selection?.optionQuantities || !isValidQuantity(selection.quantity))
+        return "invalid";
+    const request = String(selection.request ?? "").trim();
+    if (request.length > MAX_REQUEST_LENGTH) return "invalid";
 
-  try {
-    // 옵션 선택 순서가 달라도(["ICE","샷"] vs ["샷","ICE"]) 같은 옵션으로 인식되도록 복사본을 정렬한다.
-    const normalizedOptions = [...options].sort();
+    try {
+        const [menu, groups] = await Promise.all([getMenu(productId), getMenuOptionGroups(productId)]);
+        const resolved = menu && resolveOptions(menu.temp_option, groups, selection);
+        if (!resolved) return "invalid";
 
-    // 3단계(중복 확인): 내 장바구니에 같은 상품 + 같은 옵션 조합이 이미 있는지 먼저 SELECT로 확인한다.
-    const existing = await pool.query<{ id: number; quantity: number }>(
-      `SELECT id, quantity FROM public.cart_items WHERE member_id = $1 AND product_id = $2 AND options = $3::text[]`,
-      [memberId, productId, normalizedOptions],
-    );
+        // 요청 사항 컬럼이 없어 options에 함께 저장
+        const options = request ? [...resolved.options, `요청: ${request}`] : resolved.options;
+        const values = [memberId, productId, selection.quantity, options, resolved.optionPrice];
 
-    if (existing.rows.length > 0) {
-      // 이미 담긴 조합이면 수량을 합산하되, DB 최대 수량(99)을 넘지 않도록 Math.min으로 상한을 건다.
-      const nextQuantity = Math.min(existing.rows[0].quantity + quantity, 99);
-      await pool.query(
-        `UPDATE public.cart_items SET quantity = $1 WHERE id = $2 AND member_id = $3`,
-        [nextQuantity, existing.rows[0].id, memberId],
-      );
-    } else {
-      // 처음 담는 상품이거나 옵션이 다르면 별도 행으로 INSERT한다.
-      await pool.query(
-        `INSERT INTO public.cart_items (member_id, product_id, quantity, options, option_price)
-        VALUES ($1, $2, $3, $4, $5)`,
-        [memberId, productId, quantity, normalizedOptions, optionPrice],
-      );
+        // 같은 메뉴·옵션이 있으면 수량 합치기 (최대 99개)
+        const updated = await pool.query(
+            `UPDATE public.cart_items
+             SET quantity = LEAST(quantity + $3::int, 99), option_price = $5::int
+             WHERE id = (
+                 SELECT id FROM public.cart_items
+                 WHERE member_id = $1 AND product_id = $2 AND options = $4::text[]
+                 ORDER BY id LIMIT 1
+             )`,
+            values,
+        );
+
+        // 없으면 새로 추가
+        if (updated.rowCount === 0) {
+            await pool.query(
+                `INSERT INTO public.cart_items (member_id, product_id, quantity, options, option_price)
+                 VALUES ($1, $2, $3, $4, $5)`,
+                values,
+            );
+        }
+
+        // 장바구니 페이지와 헤더 배지 갱신
+        revalidatePath("/", "layout");
+        return "ok";
+    } catch (error) {
+        console.error("장바구니 담기 실패", error);
+        return "error";
     }
-
-    // 4단계(캐시 갱신): 장바구니 페이지(/cart)와 모든 페이지 상단 Header 배지("/", "layout")를 최신화한다.
-    revalidatePath("/cart");
-    revalidatePath("/", "layout");
-    return { success: true, message: "장바구니에 담았습니다." };
-  } catch (error) {
-    // DB 오류 발생 시 앱이 크래시되지 않도록 서버 로그만 남기고 실패 결과를 반환한다.
-    console.error("장바구니 담기 실패", error);
-    return { success: false, message: "장바구니 담기에 실패했습니다." };
-  }
 }
 
 /**
