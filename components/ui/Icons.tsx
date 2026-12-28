@@ -106,3 +106,13 @@ export function LogoutIcon(props: IconProps) {
         </svg>
     );
 }
+
+/* 닫기 / 삭제(X) 아이콘 */
+export function CloseIcon(props: IconProps) {
+    return (
+        <svg {...baseProps(props)}>
+            <path d="M6 6 L18 18" />
+            <path d="M18 6 L6 18" />
+        </svg>
+    );
+}

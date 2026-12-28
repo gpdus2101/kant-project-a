@@ -75,7 +75,7 @@ export async function getCartCount(memberId: number): Promise<number> {
 
   // SUM(quantity): 장바구니 전체 수량 합산 (비어 있으면 NULL 반환)
   // COALESCE(..., 0): NULL일 경우 0으로 대체하여 안전하게 처리
-  const countResult = await pool.query(
+  const countResult = await pool.query<{ count: string }>(
     `SELECT COALESCE(SUM(quantity),0) AS count
         FROM public.cart_items
         WHERE member_id = $1`,
