@@ -116,3 +116,12 @@ export function CloseIcon(props: IconProps) {
         </svg>
     );
 }
+
+/* 선택됨(체크) 아이콘 */
+export function CheckIcon(props: IconProps) {
+    return (
+        <svg {...baseProps(props)}>
+            <path d="M5 12.5 L10 17.5 L19 7.5" />
+        </svg>
+    );
+}

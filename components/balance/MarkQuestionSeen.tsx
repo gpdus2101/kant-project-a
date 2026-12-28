@@ -1,15 +1,11 @@
-// 질문을 봤다고 쿠키에 기록 (proxy.ts에서 사용)
+// 추천 결과를 받으면 질문을 끝냈다고 기록
 "use client";
 
 import { useEffect } from "react";
-import { QUESTION_SEEN_COOKIE } from "@/lib/balance";
-
-const ONE_YEAR = 60 * 60 * 24 * 365; // 초
+import { markQuestionSeen } from "@/lib/question-seen";
 
 export default function MarkQuestionSeen() {
-    useEffect(() => {
-        document.cookie = `${QUESTION_SEEN_COOKIE}=1; path=/; max-age=${ONE_YEAR}; samesite=lax`;
-    }, []);
+    useEffect(() => markQuestionSeen(), []);
 
     return null;
 }

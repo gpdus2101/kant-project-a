@@ -1,4 +1,4 @@
-// 질문을 이미 본 사람이 /에 오면 /home으로 이동
+// 질문을 끝낸 사람(추천 결과를 받았거나 건너뛴 사람)이 /에 오면 /home으로 이동
 import { NextResponse, type NextRequest } from "next/server";
 
 export function proxy(request: NextRequest) {

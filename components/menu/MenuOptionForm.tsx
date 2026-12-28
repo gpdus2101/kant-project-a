@@ -8,6 +8,7 @@ import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import QuantityStepper from "@/components/ui/QuantityStepper";
 import {
+    getDefaultQuantities,
     getTemps,
     isGroupVisible,
     MAX_QUANTITY,
@@ -39,14 +40,7 @@ export default function MenuOptionForm({ menu, groups, defaultTemp }: MenuOption
         defaultTemp && temps.includes(defaultTemp) ? defaultTemp : (temps.at(-1) ?? null),
     );
     // 기본 선택지(is_default)는 1개로 시작
-    const [optionQuantities, setOptionQuantities] = useState<Record<number, number>>(() =>
-        Object.fromEntries(
-            groups
-                .flatMap(group => group.options)
-                .filter(option => option.is_default)
-                .map(option => [option.id, 1]),
-        ),
-    );
+    const [optionQuantities, setOptionQuantities] = useState(() => getDefaultQuantities(groups));
     const [request, setRequest] = useState("");
     const [quantity, setQuantity] = useState(1);
     const [modal, setModal] = useState<"ok" | "login" | null>(null);

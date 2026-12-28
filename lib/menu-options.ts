@@ -54,6 +54,16 @@ export function getGroupSummary({ is_required, ice_only, options }: OptionGroup)
     return ice_only ? `${rule} · ICE만` : rule;
 }
 
+// 기본 선택지(is_default)를 1개씩 고른 상태
+export function getDefaultQuantities(groups: OptionGroup[]): MenuSelection["optionQuantities"] {
+    return Object.fromEntries(
+        groups
+            .flatMap(group => group.options)
+            .filter(option => option.is_default)
+            .map(option => [option.id, 1]),
+    );
+}
+
 const isIntegerBetween = (value: unknown, min: number, max: number) =>
     Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 

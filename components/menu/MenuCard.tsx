@@ -1,7 +1,7 @@
 /**
  * [파일 역할]
  * 개별 메뉴의 대표 이미지·브랜드·이름·가격·열량을 카드 형태로 표시하는 공용 Server Component다.
- * - 사용처: 메뉴 목록(/menu), 홈(/home), 반반 질문 추천 결과(BalanceResult) — MenuGrid를 통해 일괄 렌더링된다.
+ * - 사용처: 메뉴 목록(/menu), 홈(/home) — MenuGrid를 통해 일괄 렌더링된다.
  * - 클라이언트 상태(HOT 이미지 로드 실패 방어)는 MenuCardImage로 위임해 이 컴포넌트는 서버에 유지한다.
  */
 
@@ -14,16 +14,15 @@ import type { Menu } from "@/types/menu";
 type MenuCardProps = {
     // BOTH 메뉴의 호버용 HOT 이미지 경로를 계산하기 위해 temp_option을 함께 받는다.
     menu: Pick<Menu, "id" | "name" | "brand" | "price" | "calories" | "image_url" | "temp_option">;
-    temp?: "hot" | "ice"; // 상세에서 먼저 선택할 온도
 };
 
-export default function MenuCard({ menu, temp }: MenuCardProps) {
+export default function MenuCard({ menu }: MenuCardProps) {
     // 서버에서 미리 HOT 이미지 경로를 도출해 클라이언트에 문자열(또는 null)만 전달한다.
     const hotImageUrl = getHotImageUrl(menu.image_url, menu.temp_option);
 
     return (
         // group 클래스로 카드 전체 호버·포커스 상태를 하위 MenuCardImage의 이미지 전환·확대에 전파한다.
-        <Link href={`/menu/${menu.id}${temp ? `?temp=${temp}` : ""}`} className="group block">
+        <Link href={`/menu/${menu.id}`} className="group block">
             <Card padding="none" className="overflow-hidden transition-shadow duration-300 group-hover:shadow-md">
                 <MenuCardImage imageUrl={menu.image_url} hotImageUrl={hotImageUrl} alt={menu.name} />
                 <div className="p-3">

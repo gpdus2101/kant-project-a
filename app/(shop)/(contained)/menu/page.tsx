@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Form from "next/form";
-import MarkQuestionSeen from "@/components/balance/MarkQuestionSeen";
 import Paging from "@/components/layout/Paging";
 import MenuGrid from "@/components/menu/MenuGrid";
 import SortSelect from "@/components/menu/SortSelect";
@@ -83,7 +82,6 @@ function MenuSectionSkeleton() {
 export default function ShopMenuPage({ searchParams }: { searchParams: SearchParams }) {
     return (
         <>
-            <MarkQuestionSeen />
             <Suspense fallback={<MenuSectionSkeleton />}>
                 <MenuSection searchParams={searchParams} />
             </Suspense>

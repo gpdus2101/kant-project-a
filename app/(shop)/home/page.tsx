@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import BanbanBanner from "@/public/images/banban-banner.png";
-import MarkQuestionSeen from "@/components/balance/MarkQuestionSeen";
 import MenuGrid from "@/components/menu/MenuGrid";
 import PromoBanner from "@/components/menu/PromoBanner";
 import { FIRST_QUESTION_HREF } from "@/lib/balance";
@@ -58,7 +57,6 @@ function MenuSection({ title, description, getMenus }: MenuSectionProps) {
 export default function ShopHomePage() {
     return (
         <>
-            <MarkQuestionSeen />
             <Link href="/menu" className="block">
                 <Image
                     src={BanbanBanner}

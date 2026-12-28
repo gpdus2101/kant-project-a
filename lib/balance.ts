@@ -190,6 +190,21 @@ export function getQuestion(answers: BalanceAnswers) {
     };
 }
 
+// 결과 화면의 양쪽 배경색과 컵 그림
+export function getResultSides({ cat, temp, texture }: BalanceAnswers): Record<
+    "left" | "right",
+    Pick<ChoiceContent, "theme" | "drink">
+> {
+    if (cat === "coffee") {
+        const drink = temp === "ice" ? "iced" : "espresso";
+        return {
+            left: { theme: "espresso", drink },
+            right: { theme: "latte", drink: texture === "creamy" ? "latte" : drink },
+        };
+    }
+    return { left: { theme: "citrus", drink: "citrus" }, right: { theme: "berry", drink: "berry" } };
+}
+
 // 결과 화면의 선택 요약
 export function getAnswerLabels({ cat, temp, texture, sweet, caf }: BalanceAnswers) {
     const isCoffee = cat === "coffee";
