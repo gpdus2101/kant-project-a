@@ -11,7 +11,7 @@ import Modal from "@/components/ui/Modal";
 import type { Temp } from "@/lib/menu-options";
 import type { Menu } from "@/types/menu";
 
-type PickerMenu = Pick<Menu, "id" | "name" | "brand" | "price" | "calories"> & {
+type PickerMenu = Pick<Menu, "id" | "name" | "brand" | "price" | "calories" | "stock"> & {
     imageUrl: string | null;
     hotImageUrl: string | null;
 };
@@ -23,13 +23,17 @@ type BalancePickerProps = {
 };
 
 const ERROR_MESSAGE: Partial<Record<AddToCartResult, string>> = {
+    soldout: "품절되어 담을 수 없습니다.",
+    stock: "재고보다 많이 담을 수 없습니다. 장바구니에 담은 수량을 확인해 주세요.",
     invalid: "담을 수 없는 메뉴가 있습니다. 새로고침한 뒤 다시 선택해 주세요.",
     error: "장바구니에 담지 못했습니다. 잠시 후 다시 시도해 주세요.",
 };
 
 export default function BalancePicker({ menus, temp, children }: BalancePickerProps) {
     const router = useRouter();
-    const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [checkedIds, setCheckedIds] = useState<number[]>([]);
+    // 고른 뒤 품절된 메뉴는 선택에서 제외
+    const selectedIds = checkedIds.filter(id => menus.some(menu => menu.id === id && menu.stock !== 0));
     const [modal, setModal] = useState<"ok" | "login" | null>(null);
     const [error, setError] = useState("");
     const [pending, startTransition] = useTransition();
@@ -39,16 +43,19 @@ export default function BalancePicker({ menus, temp, children }: BalancePickerPr
 
     const toggle = (id: number) => {
         setError("");
-        setSelectedIds(prev => (prev.includes(id) ? prev.filter(value => value !== id) : [...prev, id]));
+        setCheckedIds(prev => (prev.includes(id) ? prev.filter(value => value !== id) : [...prev, id]));
     };
 
     const submit = () => {
         setError("");
         startTransition(async () => {
-            const result = await addMenusToCart(selectedIds, temp);
-            if (result === "ok") setSelectedIds([]);
+            const { result, menuName } = await addMenusToCart(selectedIds, temp);
+            if (result === "ok") setCheckedIds([]);
             if (result === "ok" || result === "login") setModal(result);
-            else setError(ERROR_MESSAGE[result] ?? "");
+            else {
+                setError([menuName, ERROR_MESSAGE[result]].filter(Boolean).join(": "));
+                if (result === "soldout" || result === "stock") router.refresh(); // 최신 재고 표시
+            }
         });
     };
 
@@ -59,15 +66,21 @@ export default function BalancePicker({ menus, temp, children }: BalancePickerPr
                     <legend className="sr-only">장바구니에 담을 메뉴 선택 (여러 개 가능)</legend>
                     <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                         {menus.map(menu => (
-                            <label key={menu.id} className="group relative block cursor-pointer">
+                            <label key={menu.id} className="group relative block cursor-pointer has-disabled:cursor-not-allowed">
                                 <input
                                     type="checkbox"
                                     checked={selectedIds.includes(menu.id)}
+                                    disabled={menu.stock === 0}
                                     onChange={() => toggle(menu.id)}
                                     className="peer sr-only"
                                 />
                                 <span className="block overflow-hidden rounded-2xl bg-[#FFFDF8] ring-(--color-main) transition-shadow duration-300 group-hover:shadow-lg peer-checked:ring-4 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-6 peer-focus-visible:outline-(--color-main)">
-                                    <MenuCardImage imageUrl={menu.imageUrl} hotImageUrl={menu.hotImageUrl} alt="" />
+                                    <MenuCardImage
+                                        imageUrl={menu.imageUrl}
+                                        hotImageUrl={menu.hotImageUrl}
+                                        soldOut={menu.stock === 0}
+                                        alt=""
+                                    />
                                     <span className="block p-3 text-[#2A1510]">
                                         <span className="block text-xs opacity-75">{menu.brand}</span>
                                         <span className="mt-1 block truncate text-sm font-medium">{menu.name}</span>
@@ -83,7 +96,7 @@ export default function BalancePicker({ menus, temp, children }: BalancePickerPr
                                 </span>
                                 <span
                                     aria-hidden="true"
-                                    className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-full border-2 border-[#2A1510]/40 bg-[#FFFDF8] text-transparent peer-checked:border-(--color-main) peer-checked:bg-(--color-main) peer-checked:text-white"
+                                    className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-full border-2 border-[#2A1510]/40 bg-[#FFFDF8] text-transparent peer-disabled:hidden peer-checked:border-(--color-main) peer-checked:bg-(--color-main) peer-checked:text-white"
                                 >
                                     <CheckIcon size={20} strokeWidth={2.5} />
                                 </span>

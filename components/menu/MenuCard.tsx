@@ -13,7 +13,7 @@ import type { Menu } from "@/types/menu";
 
 type MenuCardProps = {
     // BOTH 메뉴의 호버용 HOT 이미지 경로를 계산하기 위해 temp_option을 함께 받는다.
-    menu: Pick<Menu, "id" | "name" | "brand" | "price" | "calories" | "image_url" | "temp_option">;
+    menu: Pick<Menu, "id" | "name" | "brand" | "price" | "calories" | "image_url" | "temp_option" | "stock">;
 };
 
 export default function MenuCard({ menu }: MenuCardProps) {
@@ -24,7 +24,12 @@ export default function MenuCard({ menu }: MenuCardProps) {
         // group 클래스로 카드 전체 호버·포커스 상태를 하위 MenuCardImage의 이미지 전환·확대에 전파한다.
         <Link href={`/menu/${menu.id}`} className="group block">
             <Card padding="none" className="overflow-hidden transition-shadow duration-300 group-hover:shadow-md">
-                <MenuCardImage imageUrl={menu.image_url} hotImageUrl={hotImageUrl} alt={menu.name} />
+                <MenuCardImage
+                    imageUrl={menu.image_url}
+                    hotImageUrl={hotImageUrl}
+                    soldOut={menu.stock === 0}
+                    alt={menu.name}
+                />
                 <div className="p-3">
                     <p className="text-xs text-[#5E6472]">{menu.brand}</p>
                     <h3 className="mt-1 truncate text-sm font-medium text-[#151821]">{menu.name}</h3>

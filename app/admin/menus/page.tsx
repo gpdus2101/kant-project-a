@@ -3,6 +3,7 @@ import { getAdminOptionGroups, getMenuOptionGroupIds } from "@/lib/options";
 import { TEMP_OPTION_LABEL, type Menu } from "@/types/menu";
 import Link from "next/link";
 import Table, { type TableColumn } from "@/components/ui/Table";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import MenuPanel from "@/components/admin/MenuPanel";
 import PageHeader from "@/components/admin/PageHeader";
@@ -31,6 +32,11 @@ const getColumns = (menuUrl: (id: number) => string): TableColumn<Menu>[] => [
         key: "price",
         header: "판매가",
         render: m => `${m.price.toLocaleString("ko-KR")}원`,
+    },
+    {
+        key: "stock",
+        header: "재고",
+        render: m => (m.stock === 0 ? <Badge color="red">품절</Badge> : m.stock.toLocaleString("ko-KR")),
     },
     {
         key: "nutrition",

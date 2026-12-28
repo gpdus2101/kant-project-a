@@ -65,6 +65,7 @@ export default async function BalanceResult({ answers }: { answers: BalanceAnswe
                         brand: menu.brand,
                         price: menu.price,
                         calories: menu.calories,
+                        stock: menu.stock,
                         imageUrl: menu.image_url,
                         hotImageUrl: getHotImageUrl(menu.image_url, menu.temp_option),
                     }))}

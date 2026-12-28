@@ -73,6 +73,13 @@ async function MenuDetail({ params, searchParams }: PageProps<"/menu/[id]">) {
                         ) : (
                             <span className="text-sm text-gray-500">이미지 준비 중</span>
                         )}
+                        {menu.stock === 0 && (
+                            <span className="absolute inset-0 flex items-center justify-center bg-white/65">
+                                <span className="rounded-full bg-[#151821] px-6 py-2 text-lg font-bold text-white">
+                                    품절
+                                </span>
+                            </span>
+                        )}
                     </div>
 
                     <details className="rounded-lg border border-gray-200 px-4 text-sm">
@@ -107,6 +114,7 @@ async function MenuDetail({ params, searchParams }: PageProps<"/menu/[id]">) {
                             id: menu.id,
                             price: menu.price,
                             temp_option: menu.temp_option,
+                            stock: menu.stock,
                         }}
                     />
                 </div>

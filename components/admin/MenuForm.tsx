@@ -130,6 +130,18 @@ function MenuFormBody({ menu, optionGroups, linkedGroupIds, closeHref }: MenuFor
                 </div>
             </div>
 
+            {/* 저장 후 재고가 바뀌면 새 값으로 다시 표시 */}
+            <Input
+                key={menu?.stock}
+                {...fieldProps("stock")}
+                label="재고 (개, 0이면 품절)"
+                type="number"
+                min={0}
+                defaultValue={menu?.stock ?? 100}
+                required
+            />
+            {menu && <input type="hidden" name="shown_stock" value={menu.stock} />}
+
             <fieldset className="border-t border-[#e3e6ec] pt-4">
                 <legend className="sr-only">옵션 그룹</legend>
                 <p aria-hidden="true" className="text-sm font-medium text-[#151821]">

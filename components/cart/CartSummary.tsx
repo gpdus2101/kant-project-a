@@ -14,16 +14,18 @@ import Button from "@/components/ui/Button";
 type CartSummaryProps = {
   summary: CartSummaryType;
   selectedIds: number[];
+  hasShortage: boolean; // 선택한 항목 중 재고보다 많이 담은 메뉴가 있는지
   disabled?: boolean;
 };
 
 export default function CartSummary({
   summary,
   selectedIds,
+  hasShortage,
   disabled = false,
 }: CartSummaryProps) {
   const router = useRouter();
-  const isOrderDisabled = disabled || selectedIds.length === 0;
+  const isOrderDisabled = disabled || hasShortage || selectedIds.length === 0;
 
   const handleCheckout = () => {
     if (isOrderDisabled) return;
@@ -65,6 +67,12 @@ export default function CartSummary({
           </dd>
         </div>
       </dl>
+
+      {hasShortage && (
+        <p role="alert" className="text-xs text-red-600">
+          재고보다 많이 담은 메뉴가 있습니다. 수량을 줄이면 주문할 수 있습니다.
+        </p>
+      )}
 
       <Button
         type="button"

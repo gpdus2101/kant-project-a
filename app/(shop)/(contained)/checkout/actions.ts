@@ -13,6 +13,7 @@ import { redirect } from "next/navigation";
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { getSessionUserId } from "@/lib/session";
+import { deductOrderStock, StockError } from "@/lib/stock";
 import { parseCartItemIds } from "@/lib/utils";
 import type { CheckoutActionState } from "@/types/order";
 
@@ -183,6 +184,9 @@ export async function createOrderAction(
       );
     }
 
+    // 재고 차감: 부족한 메뉴가 있으면 StockError가 발생해 주문 전체가 취소된다.
+    await deductOrderStock(client, createdOrderId);
+
     // 10. 주문 완료된 항목만 public.cart_items에서 DELETE (미선택 항목은 그대로 유지)
     const deleteResult = await client.query(
       `DELETE FROM public.cart_items
@@ -203,6 +207,12 @@ export async function createOrderAction(
       } catch (rollbackError) {
         console.error("주문 트랜잭션 롤백 실패", rollbackError);
       }
+    }
+    if (error instanceof StockError) {
+      return {
+        success: false,
+        message: `재고가 부족한 메뉴가 있습니다: ${error.menuNames.join(", ")}. 장바구니에서 수량을 확인해 주세요.`,
+      };
     }
     console.error("주문 생성(모의 결제) 실패", error);
     return {

@@ -49,3 +49,8 @@ COMMIT;
 
 ALTER TABLE public.members
 ADD COLUMN IF NOT EXISTS deleted_at timestamptz DEFAULT NULL;
+
+-- 메뉴 재고 (0이면 품절)
+-- 기존 메뉴는 100개로 시작하고, 이후 관리자 메뉴 관리에서 수정한다.
+ALTER TABLE public.products
+ADD COLUMN IF NOT EXISTS stock integer NOT NULL DEFAULT 100 CHECK (stock >= 0);

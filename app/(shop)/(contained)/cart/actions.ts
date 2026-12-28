@@ -9,7 +9,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
-import { pool } from "@/lib/db";
+import { pool, withTransaction } from "@/lib/db";
 import {
     getDefaultQuantities,
     getTemps,
@@ -21,19 +21,35 @@ import {
 } from "@/lib/menu-options";
 import { getMenu, getMenuOptionGroups } from "@/lib/menus";
 import { getSessionUserId } from "@/lib/session";
+import { lockStock, StockError } from "@/lib/stock";
 import type { CartActionResult } from "@/types/cart";
 
-export type AddToCartResult = "ok" | "login" | "invalid" | "error";
+// soldout: 품절, stock: 장바구니 수량까지 합치면 재고보다 많음
+export type AddToCartResult = "ok" | "login" | "invalid" | "soldout" | "stock" | "error";
+export type AddMenusResult = { result: AddToCartResult; menuName?: string }; // menuName: 재고가 부족한 메뉴
 
 const MAX_MENUS_PER_ADD = 100; // 한 번에 담을 수 있는 메뉴 종류 수
 
 // [회원 id, 메뉴 id, 수량, 옵션, 옵션 추가금]
 type CartItemValues = [number, number, number, string[], number];
 
-// 장바구니에 한 줄 저장 (트랜잭션 안에서는 pool 대신 client를 전달)
-async function upsertCartItem(db: Pick<PoolClient, "query">, values: CartItemValues) {
+// 재고를 확인하고 장바구니에 한 줄 저장 (재고가 부족하면 StockError)
+async function upsertCartItem(client: PoolClient, values: CartItemValues) {
+    const [memberId, productId, quantity] = values;
+    const product = await lockStock(client, productId);
+    if (!product) throw new Error("메뉴를 찾을 수 없습니다.");
+    if (product.stock === 0) throw new StockError("soldout", [product.name]);
+
+    // 옵션이 다른 같은 메뉴까지 합쳐서 재고와 비교
+    const inCart = await client.query<{ count: number }>(
+        `SELECT COALESCE(SUM(quantity), 0)::int AS count FROM public.cart_items
+         WHERE member_id = $1 AND product_id = $2`,
+        [memberId, productId],
+    );
+    if (inCart.rows[0].count + quantity > product.stock) throw new StockError("stock", [product.name]);
+
     // 같은 메뉴·옵션이 있으면 수량 합치기 (최대 99개)
-    const updated = await db.query(
+    const updated = await client.query(
         `UPDATE public.cart_items
          SET quantity = LEAST(quantity + $3::int, 99), option_price = $5::int
          WHERE id = (
@@ -46,7 +62,7 @@ async function upsertCartItem(db: Pick<PoolClient, "query">, values: CartItemVal
 
     // 없으면 새로 추가
     if (updated.rowCount === 0) {
-        await db.query(
+        await client.query(
             `INSERT INTO public.cart_items (member_id, product_id, quantity, options, option_price)
              VALUES ($1, $2, $3, $4, $5)`,
             values,
@@ -79,12 +95,13 @@ export async function addToCart(productId: number, selection: MenuSelection): Pr
         const options = request ? [...resolved.options, `요청: ${request}`] : resolved.options;
         const values: CartItemValues = [memberId, productId, selection.quantity, options, resolved.optionPrice];
 
-        await upsertCartItem(pool, values);
+        await withTransaction(client => upsertCartItem(client, values));
 
         // 장바구니 페이지와 헤더 배지 갱신
         revalidatePath("/", "layout");
         return "ok";
     } catch (error) {
+        if (error instanceof StockError) return error.reason;
         console.error("장바구니 담기 실패", error);
         return "error";
     }
@@ -95,14 +112,14 @@ export async function addToCart(productId: number, selection: MenuSelection): Pr
  * 여러 메뉴를 기본 옵션으로 1잔씩 한 번에 담는다. (하나라도 담을 수 없으면 전부 취소)
  * - 사용처: components/balance/BalancePicker.tsx
  */
-export async function addMenusToCart(productIds: number[], temp: Temp): Promise<AddToCartResult> {
+export async function addMenusToCart(productIds: number[], temp: Temp): Promise<AddMenusResult> {
     const memberId = await getSessionUserId();
-    if (!memberId) return "login";
+    if (!memberId) return { result: "login" };
 
     // 브라우저에서 온 값 검증
     if (!Array.isArray(productIds) || productIds.length === 0 || productIds.length > MAX_MENUS_PER_ADD)
-        return "invalid";
-    if (!productIds.every(id => Number.isInteger(id))) return "invalid";
+        return { result: "invalid" };
+    if (!productIds.every(id => Number.isInteger(id))) return { result: "invalid" };
 
     try {
         const items = await Promise.all(
@@ -117,26 +134,21 @@ export async function addMenusToCart(productIds: number[], temp: Temp): Promise<
             }),
         );
         const validItems = items.filter(item => item !== null);
-        if (validItems.length !== items.length) return "invalid";
+        if (validItems.length !== items.length) return { result: "invalid" };
 
-        const client = await pool.connect();
-        try {
-            await client.query("BEGIN");
+        // 여러 메뉴를 잠글 때는 항상 id 순으로 (교착 상태 방지)
+        validItems.sort((a, b) => a[1] - b[1]);
+        await withTransaction(async client => {
             for (const item of validItems) await upsertCartItem(client, item);
-            await client.query("COMMIT");
-        } catch (error) {
-            await client.query("ROLLBACK").catch(() => {});
-            throw error;
-        } finally {
-            client.release();
-        }
+        });
 
         // 장바구니 페이지와 헤더 배지 갱신
         revalidatePath("/", "layout");
-        return "ok";
+        return { result: "ok" };
     } catch (error) {
+        if (error instanceof StockError) return { result: error.reason, menuName: error.menuNames[0] };
         console.error("추천 메뉴 담기 실패", error);
-        return "error";
+        return { result: "error" };
     }
 }
 
@@ -161,17 +173,43 @@ export async function updateCartQuantityAction(
   }
 
   try {
-    // 3단계(DB 수정): WHERE id = $2 AND member_id = $3 로 본인 소유 행만 수정되도록 보장한다.
-    const result = await pool.query(
-      `UPDATE public.cart_items
-       SET quantity = $1
-       WHERE id = $2 AND member_id = $3`,
-      [quantity, cartItemId, memberId],
-    );
+    // 3단계(재고 확인 + DB 수정): 본인 소유(member_id) 항목만 조회·수정한다.
+    const failMessage = await withTransaction(async (client) => {
+      const found = await client.query<{ product_id: number }>(
+        `SELECT product_id FROM public.cart_items
+         WHERE id = $1 AND member_id = $2`,
+        [cartItemId, memberId],
+      );
+      if (!found.rows[0]) return "장바구니 항목을 찾을 수 없습니다.";
 
-    // 수정된 행이 0건이면 존재하지 않거나 타인 소유의 항목이므로 실패 응답 반환
-    if (result.rowCount === 0) {
-      return { success: false, message: "장바구니 항목을 찾을 수 없습니다." };
+      const productId = found.rows[0].product_id;
+      const product = await lockStock(client, productId);
+      const cart = await client.query<{ id: number; quantity: number }>(
+        `SELECT id, quantity FROM public.cart_items
+         WHERE member_id = $1 AND product_id = $2`,
+        [memberId, productId],
+      );
+      const current = cart.rows.find((row) => row.id === cartItemId);
+      if (!product || !current) return "장바구니 항목을 찾을 수 없습니다.";
+
+      // 늘릴 때만 재고와 비교한다. (담은 뒤 재고가 줄어도 수량을 줄일 수는 있어야 함)
+      const total = cart.rows.reduce((sum, row) => sum + row.quantity, 0);
+      const nextTotal = total - current.quantity + quantity;
+      if (quantity > current.quantity && nextTotal > product.stock) {
+        return product.stock === 0
+          ? "품절된 메뉴입니다."
+          : `재고가 ${product.stock}개 남아 더 담을 수 없습니다.`;
+      }
+
+      await client.query(
+        "UPDATE public.cart_items SET quantity = $1 WHERE id = $2",
+        [quantity, cartItemId],
+      );
+      return null;
+    });
+    if (failMessage) {
+      revalidatePath("/cart"); // 화면의 재고도 최신 값으로 갱신
+      return { success: false, message: failMessage };
     }
 
     // 4단계(캐시 갱신): 장바구니 합계와 헤더 배지 수량을 즉시 갱신

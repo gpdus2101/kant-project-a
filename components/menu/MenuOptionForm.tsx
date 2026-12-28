@@ -20,13 +20,17 @@ import {
 import type { Menu } from "@/types/menu";
 
 type MenuOptionFormProps = {
-    menu: Pick<Menu, "id" | "price" | "temp_option">;
+    menu: Pick<Menu, "id" | "price" | "temp_option" | "stock">;
     groups: OptionGroup[];
     defaultTemp?: Temp;
 };
 
+const LOW_STOCK = 10; // 이 개수 이하로 남으면 남은 수량 표시
+
 const ERROR_MESSAGE: Partial<Record<AddToCartResult, string>> = {
     invalid: "선택한 옵션을 다시 확인해 주세요.",
+    soldout: "품절된 메뉴입니다.",
+    stock: "재고가 부족합니다. 장바구니에 이미 담은 수량도 확인해 주세요.",
     error: "장바구니에 담지 못했습니다. 잠시 후 다시 시도해 주세요.",
 };
 
@@ -42,7 +46,10 @@ export default function MenuOptionForm({ menu, groups, defaultTemp }: MenuOption
     // 기본 선택지(is_default)는 1개로 시작
     const [optionQuantities, setOptionQuantities] = useState(() => getDefaultQuantities(groups));
     const [request, setRequest] = useState("");
-    const [quantity, setQuantity] = useState(1);
+    const [selectedQuantity, setQuantity] = useState(1);
+    const soldOut = menu.stock === 0;
+    const maxQuantity = Math.max(1, Math.min(MAX_QUANTITY, menu.stock));
+    const quantity = Math.min(selectedQuantity, maxQuantity); // 재고가 줄면 수량도 맞춤
     const [modal, setModal] = useState<"ok" | "login" | null>(null);
     const [error, setError] = useState("");
     const [pending, startTransition] = useTransition();
@@ -67,7 +74,10 @@ export default function MenuOptionForm({ menu, groups, defaultTemp }: MenuOption
             const result = await addToCart(menu.id, { temp, optionQuantities, request, quantity });
             if (result === "ok" && buyNow) router.push("/checkout");
             else if (result === "ok" || result === "login") setModal(result);
-            else setError(ERROR_MESSAGE[result] ?? "");
+            else {
+                setError(ERROR_MESSAGE[result] ?? "");
+                if (result === "soldout" || result === "stock") router.refresh(); // 최신 재고 표시
+            }
         });
     };
 
@@ -152,7 +162,10 @@ export default function MenuOptionForm({ menu, groups, defaultTemp }: MenuOption
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-300 pt-4">
                     <div className="flex items-center gap-3 text-sm">
                         수량
-                        <QuantityStepper label="수량" value={quantity} max={MAX_QUANTITY} onChange={setQuantity} />
+                        <QuantityStepper label="수량" value={quantity} max={maxQuantity} disabled={soldOut} onChange={setQuantity} />
+                        {!soldOut && menu.stock <= LOW_STOCK && (
+                            <span className="text-xs font-medium text-red-600">{menu.stock}개 남음</span>
+                        )}
                     </div>
                     <p aria-live="polite" className="text-xl font-bold text-[#151821]">
                         합계 {total.toLocaleString("ko-KR")}원
@@ -169,15 +182,15 @@ export default function MenuOptionForm({ menu, groups, defaultTemp }: MenuOption
             <div className="flex gap-3">
                 <Button
                     className="h-12 flex-1 text-base font-bold hover:border-(--color-main) hover:font-bold!"
-                    disabled={pending}
+                    disabled={pending || soldOut}
                     onClick={() => submit(false)}
                 >
-                    장바구니 담기
+                    {soldOut ? "품절" : "장바구니 담기"}
                 </Button>
                 <Button
                     variant="primary"
                     className="h-12 flex-1 text-base font-bold"
-                    disabled={pending}
+                    disabled={pending || soldOut}
                     onClick={() => submit(true)}
                 >
                     바로 주문
