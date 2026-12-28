@@ -8,6 +8,7 @@ import { SortValue } from "@/lib/menu-filters";
 
 type MenuFilters = {
     category?: string; // 없으면 전체
+    subcategory?: string; // 대분류가 선택됐을 때만 함께 사용
     keyword?: string;
     sort?: SortValue;
     page?: PageParam;
@@ -44,8 +45,28 @@ export async function getMenuCategories(): Promise<string[]> {
     return result.rows.map(row => row.name);
 }
 
+/**
+ * [함수 역할]
+ * 선택한 대분류(category[1])에 속한 소분류(category[2]) 목록만 중복 없이 조회한다.
+ * - DB category 컬럼은 {대분류, 소분류} 2칸 배열이며 PostgreSQL 배열 인덱스는 1부터 시작한다.
+ * - 메뉴 등록 순서(MIN(id))를 유지해 2차 소분류 탭 순서를 일정하게 맞춘다.
+ * - 사용처: app/(shop)/(contained)/menu/page.tsx
+ */
+export async function getMenuSubcategories(category: string): Promise<string[]> {
+    // 요청마다 최신 DB 카테고리 구성을 반영하도록 캐시 비활성화
+    await connection();
+
+    const result = await pool.query<{ name: string }>(
+        `SELECT category[2] AS name FROM public.products
+         WHERE category[1] = $1 AND category[2] IS NOT NULL
+         GROUP BY category[2] ORDER BY MIN(id)`,
+        [category],
+    );
+    return result.rows.map(row => row.name);
+}
+
 // 사용자 메뉴 Data
-export async function getMenus({ category, keyword = "", sort = "recommended", page }: MenuFilters = {}) {
+export async function getMenus({ category, subcategory, keyword = "", sort = "recommended", page }: MenuFilters = {}) {
     await connection();
 
     const conditions: string[] = [];
@@ -54,6 +75,12 @@ export async function getMenus({ category, keyword = "", sort = "recommended", p
     if (category) {
         values.push(category);
         conditions.push(`category[1] = $${values.length}`);
+        // '라떼'가 커피(20건)와 음료(17건) 양쪽에 모두 존재하므로,
+        // 소분류 필터는 단독으로 쓰지 않고 반드시 category[1] 조건과 함께 건다.
+        if (subcategory) {
+            values.push(subcategory);
+            conditions.push(`category[2] = $${values.length}`);
+        }
     }
 
     const trimmed = keyword.trim();

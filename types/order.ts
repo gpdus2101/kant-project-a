@@ -101,3 +101,38 @@ export type CheckoutActionState = {
     address?: string; // 주소(픽업 기준 선택 입력) 입력 오류 메시지
   };
 };
+
+/**
+ * 관리자 주문 목록(/admin/orders) 정렬 옵션 목록
+ * - 클라이언트 컴포넌트(OrderSortSelect)와 서버 DAL(lib/order.ts)이 함께 참조할 수 있도록
+ *   "server-only" 의존이 없는 types/order.ts에 정의한다.
+ * - URL 쿼리(sort) 검증과 정렬 셀렉트박스의 <option> 생성에 공통으로 사용한다.
+ */
+export const ORDER_SORT_OPTIONS = [
+  { value: "latest", label: "최신순" }, // 주문일시 최신순 (created_at DESC, id DESC)
+  { value: "oldest", label: "오래된순" }, // 주문일시 오래된순 (created_at ASC, id ASC)
+  { value: "price_desc", label: "결제 금액 높은순" }, // 총 결제 금액 높은순 (total_price DESC, id DESC)
+  { value: "price_asc", label: "결제 금액 낮은순" }, // 총 결제 금액 낮은순 (total_price ASC, id ASC)
+] as const;
+
+// 허용된 정렬 코드 4가지만 통과시키는 유니온 타입 ("latest" | "oldest" | "price_desc" | "price_asc")
+export type OrderSortValue = (typeof ORDER_SORT_OPTIONS)[number]["value"];
+
+/**
+ * URL 쿼리(sort) 값을 허용된 정렬 코드로 검증한다.
+ * - 중복 쿼리(배열)·undefined·임의의 문자열이 들어오면 기본값("latest")으로 안전하게 되돌린다.
+ */
+export function parseOrderSort(value?: string | string[]): OrderSortValue {
+  if (typeof value !== "string") return "latest";
+  return ORDER_SORT_OPTIONS.some((option) => option.value === value)
+    ? (value as OrderSortValue)
+    : "latest";
+}
+
+/**
+ * 관리자 주문 목록 상단 상태 탭에 표시할 상태별 건수 타입
+ * - 5개 OrderStatus 각각의 건수와 전체 합계(all)를 모두 숫자로 보장한다.
+ */
+export type OrderStatusCounts = Record<OrderStatus, number> & {
+  all: number;
+};
