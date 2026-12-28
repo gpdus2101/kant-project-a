@@ -1,5 +1,20 @@
-// 존재하지 않는 URL이나 조회할 수 없는 메뉴·회원 등의 데이터에 대해 404 안내와 이동 경로를 제공한다.
+// 공통 404 화면
+import Link from "next/link";
+import Button from "@/components/ui/Button";
+import StatusMessage from "@/components/ui/StatusMessage";
 
 export default function RootNotFound() {
-  return <div>페이지를 찾을 수 없습니다 (작업 예정)</div>;
+    return (
+        <StatusMessage
+            className="min-h-screen"
+            code="404"
+            title="페이지를 찾을 수 없습니다"
+            description="주소가 잘못되었거나 삭제된 페이지입니다."
+            actions={
+                <Link href="/home">
+                    <Button variant="primary">홈으로</Button>
+                </Link>
+            }
+        />
+    );
 }

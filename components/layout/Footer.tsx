@@ -10,7 +10,7 @@ const footerLinks = [
 
 export default function Footer() {
     return (
-        <footer className="bg-[#f9f9f9] border-t border-[#eee]">
+        <footer className="shop-footer bg-[#f9f9f9] border-t border-[#eee]">
             <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-8 text-center">
                 <nav aria-label="푸터 메뉴">
                     <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[13px] text-[#555]">

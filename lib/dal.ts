@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { pool } from "@/lib/db";
 import { getPaging, type PageParam } from "@/lib/paginate";
 import { MemberOrder, Members } from "@/types/admin";
-import { cookies } from "next/headers";
+import { getSessionAdminId } from "@/lib/session";
 
 // 회원 목록에서 현재 페이지에 해당하는 회원만 가져온다. (검색어(q)가 있으면 검색어와 맞는 회원만 대상으로 한다.)
 export async function getMembers(q: string | undefined, page: PageParam) {
@@ -24,22 +24,44 @@ export async function getMembers(q: string | undefined, page: PageParam) {
   const paging = getPaging(Number(countResult.rows[0].count), page);
 
   const result = await pool.query<Members>(
-    `SELECT id, email, name, phone, created_at, address FROM public.members ${where}
-     ORDER BY ${orderBy}
-     LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    `SELECT
+     id,
+     email,
+     name,
+     phone,
+     created_at,
+     address,
+     deleted_at
+   FROM public.members ${where}
+   ORDER BY ${orderBy}
+   LIMIT $${values.length + 1}
+   OFFSET $${values.length + 2}`,
     [...values, paging.pageSize, (paging.pageNo - 1) * paging.pageSize],
   );
 
   return { pagedItems: result.rows, paging };
 }
 
-// 회원 데이터 가져오기
+// 회원 상세정보 조회 (탈퇴 일시 포함)
 export async function getMember(id: string): Promise<Members | undefined> {
   await connection();
+
   const result = await pool.query<Members>(
-    "SELECT id, email, name, created_at, address, phone FROM public.members WHERE id = $1",
+    `
+    SELECT
+      id,
+      email,
+      name,
+      created_at,
+      address,
+      phone,
+      deleted_at
+    FROM public.members
+    WHERE id = $1
+    `,
     [id],
   );
+
   return result.rows[0];
 }
 
@@ -53,9 +75,23 @@ export async function getMemberOrder(id: string): Promise<MemberOrder[]> {
   return result.rows;
 }
 
-// 액션에서 로그인 확인후 생성한 쿠키의 값과 맞는지 확인후 boolean으로 반환
+// 관리자 세션(JWT)에 관리자 id가 있으면 true, 없으면 false를 반환
 export async function isAdminLoggedIn(): Promise<boolean> {
-  const cookieStore = await cookies();
-  const session = cookieStore.get("admin_session");
-  return session?.value === "admin";
+  const adminId = await getSessionAdminId();
+  if (adminId) return true;
+  else return false;
+}
+
+// 로그인한 관리자 정보 가져오기 (로그인하지 않았으면 undefined)
+export async function getCurrentAdmin(): Promise<
+  { id: number; name: string } | undefined
+> {
+  const adminId = await getSessionAdminId();
+  if (!adminId) return undefined;
+
+  const result = await pool.query<{ id: number; name: string }>(
+    "SELECT id, name FROM public.admin WHERE id = $1",
+    [adminId],
+  );
+  return result.rows[0];
 }

@@ -1,5 +1,5 @@
 export type Menu = {
-    id: string; // 메뉴 고유 식별자
+    id: number; // 메뉴 고유 식별자
     name: string; // 메뉴명
     brand: string; // 프랜차이즈 브랜드명
     category: string[]; // 메뉴 카테고리 (예: ["커피", "콜드브루"])
@@ -11,7 +11,25 @@ export type Menu = {
     sugar_g: number; // 당류 함량 (g)
     sodium_mg: number; // 나트륨 함량 (mg)
     caffeine_mg: number; // 카페인 함량 (mg)
-    product_options: string[]; // 선택 가능한 커스텀 옵션 목록
-    image_url: string; // 메뉴 이미지 URL
-    source_url: string; // 원본 출처 페이지 URL
+    temp_option: TempOption | null; // 선택 가능한 온도
+    image_url: string | null; // 메뉴 이미지 URL
+    source_url: string | null; // 원본 출처 페이지 URL
+};
+
+// 온도 옵션 (DB 제약조건과 같은 값)
+export type TempOption = "HOT" | "ICE" | "BOTH";
+
+export const TEMP_OPTION_LABEL: Record<TempOption, string> = {
+    HOT: "HOT",
+    ICE: "ICE",
+    BOTH: "HOT / ICE",
+};
+
+// 폼 입력 항목 이름
+export type MenuField = Exclude<keyof Menu, "id">;
+
+// 등록·수정 액션 결과
+export type MenuFormState = {
+    message: string; // 안내 문구
+    errors: Partial<Record<MenuField | "option_group_ids", string>>; // 항목별 오류 문구
 };

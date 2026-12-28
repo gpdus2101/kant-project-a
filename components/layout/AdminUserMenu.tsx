@@ -1,13 +1,13 @@
 // 관리자 사이드바 하단: 로그인 표시 + 로그아웃 버튼 (서버 컴포넌트)
 // 쿠키로 로그인 여부를 확인해야 해서 서버에서 렌더링하고, AdminSidebar에 children으로 넘깁니다.
 
-import { isAdminLoggedIn } from "@/lib/dal";
+import { getCurrentAdmin } from "@/lib/dal";
 import { logoutAdmin } from "@/app/admin/login/actions";
 import { UserIcon, LogoutIcon } from "@/components/ui/Icons";
 
 export default async function AdminUserMenu() {
-    const loggedIn = await isAdminLoggedIn();
-    if (!loggedIn) return null;
+    const admin = await getCurrentAdmin();
+    if (!admin) return null;
 
     return (
         <div className="mt-auto pt-4 border-t border-[#2A2F3B]">
@@ -15,8 +15,7 @@ export default async function AdminUserMenu() {
                 <span className="flex items-center justify-center w-8 h-8 rounded-full bg-[#2A2F3B] text-[#B4BAC7]">
                     <UserIcon size={18} />
                 </span>
-                {/* TODO: 현재 "관리자" 고정 텍스트로 표시 중 → 로그인한 관리자의 name 값으로 바인딩 필요 */}
-                <span className="text-[14px] font-bold text-white">관리자</span>
+                <span className="text-[14px] font-bold text-white">{admin.name}</span>
             </div>
             <form action={logoutAdmin}>
                 <button
