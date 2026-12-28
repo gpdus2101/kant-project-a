@@ -13,12 +13,16 @@ import type {
   HourlyStats,
 } from "@/types/dashboard";
 
-// 전체 회원 수 조회
+// 탈퇴하지 않은 전체 회원 수 조회
 export async function getMemberCount(): Promise<number> {
   await connection();
 
   const memberResult = await pool.query(
-    "SELECT COUNT(*) AS count FROM members",
+    `
+    SELECT COUNT(*) AS count
+    FROM public.members
+    WHERE deleted_at IS NULL
+    `,
   );
 
   return Number(memberResult.rows[0].count);

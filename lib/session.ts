@@ -2,6 +2,7 @@
 
 import "server-only";
 import { cookies } from "next/headers";
+import { pool } from "@/lib/db";
 
 // jwt 서명, 검증용 임포트
 import { SignJWT, jwtVerify } from "jose";
@@ -51,12 +52,37 @@ export async function deleteSession(): Promise<void> {
   cookieStore.delete({ name: "session", path: "/" });
 }
 
+// 사용자 세션 검증 및 탈퇴 회원 접근 차단
 export async function getSessionUserId(): Promise<number | undefined> {
   const cookieStore = await cookies();
   const session = cookieStore.get("session");
+
   if (!session) return undefined;
+
+  // 기존 JWT 검증
   const payload = await decrypt(session.value);
-  if (typeof payload?.userId !== "number") return undefined;
+
+  if (typeof payload?.userId !== "number") {
+    return undefined;
+  }
+
+  // 회원 탈퇴 기능 연동:
+  // 탈퇴하지 않은 회원만 기존 로그인 세션을 사용할 수 있다.
+  const result = await pool.query(
+    `
+    SELECT id
+    FROM public.members
+    WHERE id = $1
+      AND deleted_at IS NULL
+    `,
+    [payload.userId],
+  );
+
+  // 존재하지 않거나 탈퇴한 회원은 로그인 상태로 인정하지 않는다.
+  if (result.rows.length === 0) {
+    return undefined;
+  }
+
   return payload.userId;
 }
 

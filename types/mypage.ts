@@ -1,4 +1,4 @@
-import type { OrderStatus, OrderItem } from '@/types/order';
+import type { OrderStatus, OrderItem } from "@/types/order";
 
 // 마이페이지 회원정보 타입
 export type MemberProfile = {
@@ -43,6 +43,12 @@ export type CancelOrderState = {
 
 // 비밀번호 변경 결과 타입
 export type ChangePasswordState = {
+  success: boolean;
+  message: string;
+};
+
+// 회원 탈퇴 결과 타입
+export type DeleteAccountState = {
   success: boolean;
   message: string;
 };

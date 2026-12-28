@@ -24,22 +24,44 @@ export async function getMembers(q: string | undefined, page: PageParam) {
   const paging = getPaging(Number(countResult.rows[0].count), page);
 
   const result = await pool.query<Members>(
-    `SELECT id, email, name, phone, created_at, address FROM public.members ${where}
-     ORDER BY ${orderBy}
-     LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    `SELECT
+     id,
+     email,
+     name,
+     phone,
+     created_at,
+     address,
+     deleted_at
+   FROM public.members ${where}
+   ORDER BY ${orderBy}
+   LIMIT $${values.length + 1}
+   OFFSET $${values.length + 2}`,
     [...values, paging.pageSize, (paging.pageNo - 1) * paging.pageSize],
   );
 
   return { pagedItems: result.rows, paging };
 }
 
-// 회원 데이터 가져오기
+// 회원 상세정보 조회 (탈퇴 일시 포함)
 export async function getMember(id: string): Promise<Members | undefined> {
   await connection();
+
   const result = await pool.query<Members>(
-    "SELECT id, email, name, created_at, address, phone FROM public.members WHERE id = $1",
+    `
+    SELECT
+      id,
+      email,
+      name,
+      created_at,
+      address,
+      phone,
+      deleted_at
+    FROM public.members
+    WHERE id = $1
+    `,
     [id],
   );
+
   return result.rows[0];
 }
 
