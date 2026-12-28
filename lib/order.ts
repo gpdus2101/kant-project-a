@@ -5,18 +5,38 @@
  */
 import { pool } from "@/lib/db";
 import { connection } from "next/server";
-import { Order, OrderItem, OrderStatus } from "@/types/order";
+import {
+  Order,
+  OrderItem,
+  OrderSortValue,
+  OrderStatus,
+  OrderStatusCounts,
+} from "@/types/order";
+
+// 정렬 코드 → SQL ORDER BY 고정 매핑 (사용자 입력을 SQL에 직접 삽입하지 않도록 화이트리스트로 제한)
+const ORDER_BY_SQL: Record<OrderSortValue, string> = {
+  latest: "created_at DESC, id DESC",
+  oldest: "created_at ASC, id ASC",
+  price_desc: "total_price DESC, id DESC",
+  price_asc: "total_price ASC, id ASC",
+};
 
 /**
  * [함수 역할]
  * 관리자 주문 관리 페이지에 표시할 주문 목록과 각 주문의 음료 품목(items)을 함께 조회한다.
  * - status를 생략하면 전체 주문을, OrderStatus를 넘기면 해당 상태의 주문만 필터링해서 가져온다.
+ * - sort로 정렬 기준(최신순·오래된순·결제 금액 높은순/낮은순)을 지정할 수 있다.
  * - 사용처: app/admin/orders/page.tsx
  * - 반환값: 각 주문 안에 items(OrderItem[])가 묶인 Order 배열
  */
-export async function getOrders(status?: OrderStatus): Promise<Order[]> {
+export async function getOrders(
+  status?: OrderStatus,
+  sort: OrderSortValue = "latest",
+): Promise<Order[]> {
   // Next.js 캐시를 비활성화하고 요청할 때마다 DB에서 최신 주문 상태를 불러오기 위해 호출
   await connection();
+
+  const orderBy = ORDER_BY_SQL[sort];
 
   // 1단계: 주문 기본 정보 조회
   // - status가 없으면(전체 탭) 조건 없이 조회하고, status가 있으면 WHERE status = $1로 필터링한다.
@@ -24,12 +44,14 @@ export async function getOrders(status?: OrderStatus): Promise<Order[]> {
   const orderResult = !status
     ? await pool.query<Order>(
         `SELECT id, created_at, status, total_price, recipient_name, recipient_phone, address
-        FROM public.orders`,
+        FROM public.orders
+        ORDER BY ${orderBy}`,
       )
     : await pool.query<Order>(
         `SELECT id, created_at, status, total_price, recipient_name, recipient_phone, address
         FROM public.orders
-        WHERE status = $1`,
+        WHERE status = $1
+        ORDER BY ${orderBy}`,
         [status],
       );
 
@@ -62,4 +84,37 @@ export async function getOrders(status?: OrderStatus): Promise<Order[]> {
       items: myItems,
     };
   });
+}
+
+/**
+ * [함수 역할]
+ * 관리자 주문 관리 페이지의 상태별 필터 탭에 표시할 전체/상태별 주문 건수를 집계한다.
+ * - DB에 아직 없는 상태 코드도 항상 0으로 채워 반환한다.
+ */
+export async function getOrderStatusCounts(): Promise<OrderStatusCounts> {
+  await connection();
+
+  const result = await pool.query<{ status: OrderStatus; count: number }>(
+    `SELECT status, COUNT(*)::int AS count
+     FROM public.orders
+     GROUP BY status`,
+  );
+
+  const counts: OrderStatusCounts = {
+    all: 0,
+    paid: 0,
+    preparing: 0,
+    ready: 0,
+    picked_up: 0,
+    cancelled: 0,
+  };
+
+  for (const row of result.rows) {
+    if (row.status in counts) {
+      counts[row.status] = row.count;
+      counts.all += row.count;
+    }
+  }
+
+  return counts;
 }

@@ -1,14 +1,20 @@
 /**
  * [페이지 역할]
  * 관리자 주문 관리 화면 (/admin/orders)
- * - DB에서 주문 목록을 불러와 표로 보여주고, URL 쿼리(?status=...&from=...&to=...&q=...&orderId=...)로
- *   상태별 탭 필터, 날짜 범위 필터, 주문번호·회원명 검색, 목록 옆 주문 상세 패널을 제공한다.
- * - 서버 컴포넌트이므로 DB 조회 함수(getOrders)를 직접 await로 호출한다.
+ * - DB에서 주문 목록을 불러와 표로 보여주고, URL 쿼리(?status=...&sort=...&from=...&to=...&q=...&orderId=...)로
+ *   상태별 탭 필터(건수 포함), 정렬, 날짜 범위 필터, 주문번호·회원명 검색, 전체 초기화, 목록 옆 주문 상세 패널을 제공한다.
+ * - 서버 컴포넌트이므로 DB 조회 함수(getOrders, getOrderStatusCounts)를 직접 await로 호출한다.
  */
 import Button from "@/components/ui/Button";
-import { getOrders } from "@/lib/order";
-import { Order, ORDER_STATUS_LABEL, OrderStatus } from "@/types/order";
+import { getOrders, getOrderStatusCounts } from "@/lib/order";
+import {
+  Order,
+  ORDER_STATUS_LABEL,
+  OrderStatus,
+  parseOrderSort,
+} from "@/types/order";
 import OrderDetail from "@/components/admin/OrderDetail";
+import OrderSortSelect from "@/components/admin/OrderSortSelect";
 import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 import ResetLink from "@/components/admin/ResetLink";
@@ -40,9 +46,9 @@ export default async function AdminOrderPage({
   if (!loggedIn) {
     redirect("/admin/login");
   }
-  // URL 쿼리(?status=paid&from=2026-12-01&to=2026-12-21&q=김철수 등)에서 필터 값들을 꺼낸다.
-  // 모든 필터 조건을 URL에 두어 새로고침해도 선택한 탭과 검색 조건이 유지되도록 한다.
-  const { status, q, from, to, orderId, page } = await searchParams;
+  // URL 쿼리(?status=paid&sort=latest&from=2026-12-01&to=2026-12-21&q=김철수 등)에서 필터·정렬 값들을 꺼낸다.
+  // 모든 조건을 URL에 두어 새로고침·페이지 이동 시에도 선택한 탭과 정렬·검색 조건이 유지되도록 한다.
+  const { status, sort, q, from, to, orderId, page } = await searchParams;
 
   // searchParams 값은 string | string[] | undefined 타입이므로
   // 문자열일 때만 앞뒤 공백을 제거(.trim())하고, 없으면 빈 문자열("")로 안전하게 초기화한다.
@@ -50,15 +56,19 @@ export default async function AdminOrderPage({
   const fromDate = typeof from === "string" ? from.trim() : "";
   const toDate = typeof to === "string" ? to.trim() : "";
 
-  // 사용자가 주소창에 임의의 문자열(?status=asdf)을 입력할 수 있으므로
-  // 허용된 5개 OrderStatus 중 하나인지 검사한 뒤, 아니면 undefined(전체 조회)로 처리한다.
+  // 사용자가 주소창에 임의의 문자열(?status=asdf, ?sort=asdf)을 입력할 수 있으므로
+  // 허용된 값인지 검사한 뒤, 아니면 기본값(전체 조회 / 최신순)으로 처리한다.
   const validStatus =
     typeof status === "string" && status in ORDER_STATUS_LABEL
       ? (status as OrderStatus)
       : undefined;
+  const validSort = parseOrderSort(sort);
 
-  // 검증된 상태값으로 DB에서 주문 목록(+ 음료 품목) 조회
-  const orders = await getOrders(validStatus);
+  // 주문 목록(+ 음료 품목)과 상태별 전체 건수를 병렬로 조회
+  const [orders, statusCounts] = await Promise.all([
+    getOrders(validStatus, validSort),
+    getOrderStatusCounts(),
+  ]);
 
   // URL 쿼리(?orderId=3 등)로 선택된 주문이 있으면 orders에서 해당 주문 1건을 찾아 하단 상세 패널에 넘긴다.
   // URL 값은 문자열이므로 Number(orderId)로 숫자로 변환해 order.id와 비교한다. (없거나 못 찾으면 undefined)
@@ -128,10 +138,11 @@ export default async function AdminOrderPage({
       },
     },
     {
-      // 총 결제 금액 열
+      // 총 결제 금액 열 (천 단위 콤마 + 원 단위 표기)
       key: "total_price",
       header: "결제 금액",
-      render: (m) => m.total_price,
+      render: (m) => `${m.total_price.toLocaleString("ko-KR")}원`,
+      className: "tabular-nums",
     },
     {
       // 주문 상태 열: DB 영문 상태 코드를 한글 라벨로 변환하여 표시
@@ -166,13 +177,14 @@ export default async function AdminOrderPage({
     : columns;
 
   /**
-   * 현재 적용된 필터(status, q, from, to)와 페이지 번호(page)를 유지한 채
+   * 현재 적용된 필터(status, sort, q, from, to)와 페이지 번호(page)를 유지한 채
    * page 또는 orderId만 교체한 새 URL을 생성하는 도우미 함수.
    * - 2페이지에서 상세 버튼을 눌러도 1페이지로 초기화되지 않도록 하기 위해 사용한다.
    */
   function buildOrdersUrl(next: { page?: number; orderId?: number }) {
     const params = new URLSearchParams();
     if (validStatus) params.set("status", validStatus);
+    if (validSort !== "latest") params.set("sort", validSort);
     if (keyword) params.set("q", keyword);
     if (fromDate) params.set("from", fromDate);
     if (toDate) params.set("to", toDate);
@@ -182,8 +194,28 @@ export default async function AdminOrderPage({
     if (targetPage > 1) params.set("page", String(targetPage));
     if (next.orderId) params.set("orderId", String(next.orderId));
 
-    return `/admin/orders?${params.toString()}`;
+    const query = params.toString();
+    return query ? `/admin/orders?${query}` : "/admin/orders";
   }
+
+  /**
+   * 상태 필터 탭 이동 시 현재 검색·날짜·정렬 조건은 유지하고 status만 바꾸는 URL 생성 함수
+   * - 탭 전환 시 page와 orderId는 초기화해 1페이지부터 새로 보여준다.
+   */
+  function buildStatusTabUrl(nextStatus?: OrderStatus) {
+    const params = new URLSearchParams();
+    if (nextStatus) params.set("status", nextStatus);
+    if (validSort !== "latest") params.set("sort", validSort);
+    if (keyword) params.set("q", keyword);
+    if (fromDate) params.set("from", fromDate);
+    if (toDate) params.set("to", toDate);
+
+    const query = params.toString();
+    return query ? `/admin/orders?${query}` : "/admin/orders";
+  }
+
+  const hasSearchCondition = Boolean(validStatus || keyword || fromDate || toDate);
+  const hasActiveFilter = hasSearchCondition || validSort !== "latest";
 
   return (
     <>
@@ -194,28 +226,31 @@ export default async function AdminOrderPage({
           <nav className="flex flex-wrap gap-2">
             {STATUS_TABS.map((tab) => {
               const isActive = tab.status === validStatus;
+              const count = tab.status
+                ? statusCounts[tab.status]
+                : statusCounts.all;
               return (
                 <Link
                   key={tab.label}
-                  href={tab.status ? `/admin/orders?status=${tab.status}` : "/admin/orders"}
+                  href={buildStatusTabUrl(tab.status)}
                   aria-current={isActive ? "page" : undefined}
                 >
                   <Button size="sm" variant={isActive ? "primary" : "secondary"}>
-                    {tab.label}
+                    {tab.label} ({count.toLocaleString("ko-KR")})
                   </Button>
                 </Link>
               );
             })}
           </nav>
 
-          {/* 날짜 범위 및 주문번호·회원명 검색 폼: method="GET"으로 제출해 URL 쿼리를 갱신한다 */}
+          {/* 날짜 범위·검색어·정렬 폼: method="GET"으로 제출해 URL 쿼리를 갱신한다 */}
           <form
-            key={`${keyword}|${fromDate}|${toDate}`} // 초기화하면 입력창 값도 함께 비우기
+            key={`${validStatus ?? "all"}|${keyword}|${fromDate}|${toDate}|${validSort}`} // 초기화하면 입력값도 함께 비우기
             action="/admin/orders"
             method="GET"
-            className="mt-3 flex items-center gap-2"
+            className="mt-3 flex flex-wrap items-center gap-2"
           >
-            {/* 현재 선택된 상태 탭이 있을 때 검색해도 status 쿼리가 사라지지 않도록 hidden input으로 함께 전송 */}
+            {/* 현재 선택된 상태 탭이 있을 때 검색·정렬해도 status 쿼리가 사라지지 않도록 hidden input으로 함께 전송 */}
             {validStatus && (
               <input type="hidden" name="status" value={validStatus} />
             )}
@@ -243,30 +278,43 @@ export default async function AdminOrderPage({
               icon={<SearchIcon size={18} />}
               defaultValue={keyword}
               placeholder="주문번호 / 회원명 검색"
-              className="min-w-0 flex-1"
+              className="min-w-48 flex-1"
             />
+
+            <OrderSortSelect sort={validSort} />
 
             <Button size="md" type="submit">
               검색
             </Button>
-            {/* 날짜·검색어만 지우고 선택한 상태 탭은 유지 */}
-            {(keyword || fromDate || toDate) && (
-              <ResetLink
-                href={validStatus ? `/admin/orders?status=${validStatus}` : "/admin/orders"}
-              />
-            )}
+            {/* 적용된 상태·날짜·검색어·정렬 조건을 한 번에 초기화 */}
+            {hasActiveFilter && <ResetLink href="/admin/orders" />}
           </form>
         </Card>
 
         {/* 목록 + 상세 좌우 분할 */}
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
           <div className="min-w-0 xl:flex-1">
+            {/* 조회된 총 주문 건수 표시 */}
+            <div className="mb-2 flex items-center justify-between text-sm text-[#5E6472]">
+              <p>
+                총{" "}
+                <span className="font-semibold text-[#151821] tabular-nums">
+                  {filterOrders.length.toLocaleString("ko-KR")}
+                </span>
+                건
+              </p>
+            </div>
+
             {/* 팀 공용 Table 컴포넌트에 columns와 현재 페이지 구간(pagedItems) 전달 */}
             <Table
               columns={visibleColumns}
               data={pagedItems}
               rowKey={(m) => m.id}
-              emptyMessage="등록된 주문이 없습니다."
+              emptyMessage={
+                hasSearchCondition
+                  ? "검색 조건에 맞는 주문이 없습니다."
+                  : "등록된 주문이 없습니다."
+              }
               rowClassName={(m) => (m.id === selectedOrder?.id ? "bg-blue-50" : "")}
             />
 

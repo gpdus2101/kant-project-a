@@ -101,3 +101,33 @@ export type CheckoutActionState = {
     address?: string; // 주소(픽업 기준 선택 입력) 입력 오류 메시지
   };
 };
+
+/**
+ * 관리자 주문 목록(/admin/orders) 정렬 옵션
+ * - URL 쿼리(sort) 검증과 정렬 셀렉트 UI에서 공통으로 참조한다.
+ */
+export const ORDER_SORT_OPTIONS = [
+  { value: "latest", label: "최신순" },
+  { value: "oldest", label: "오래된순" },
+  { value: "price_desc", label: "결제 금액 높은순" },
+  { value: "price_asc", label: "결제 금액 낮은순" },
+] as const;
+
+export type OrderSortValue = (typeof ORDER_SORT_OPTIONS)[number]["value"];
+
+/**
+ * URL 쿼리(sort) 값을 허용된 정렬 코드로 검증하고, 유효하지 않으면 기본값("latest")을 반환한다.
+ */
+export function parseOrderSort(value?: string | string[]): OrderSortValue {
+  if (typeof value !== "string") return "latest";
+  return ORDER_SORT_OPTIONS.some((option) => option.value === value)
+    ? (value as OrderSortValue)
+    : "latest";
+}
+
+/**
+ * 관리자 주문 목록 상단 상태 탭에 표시할 상태별 건수 타입
+ */
+export type OrderStatusCounts = Record<OrderStatus, number> & {
+  all: number;
+};
