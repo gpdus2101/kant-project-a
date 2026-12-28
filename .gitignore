@@ -60,10 +60,6 @@ next-env.d.ts
 # .claude/ Claude Code 룰
 /.claude/
 
-<<<<<<< HEAD
-AGENTS.md
-=======
 AGENTS.md
 
 /generated_images
->>>>>>> origin/main
