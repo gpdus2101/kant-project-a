@@ -79,3 +79,37 @@ export function parseCartItemIds(
   // 6단계(최종 반환): 반복문을 모두 통과한 뒤 유효한 ID가 1개 이상 있으면 배열을, 아니면 null을 반환한다.
   return ids.length > 0 ? ids : null;
 }
+
+const BASIC_EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+/**
+ * [함수 역할]
+ * FormData 등에서 전달된 이메일 값을 안전한 문자열로 변환한 뒤 앞뒤 공백을 제거하고 소문자로 정규화한다.
+ */
+export function normalizeEmail(raw: FormDataEntryValue | string | null | undefined): string {
+  if (typeof raw !== "string") return "";
+  return raw.trim().toLowerCase();
+}
+
+/**
+ * [함수 역할]
+ * 이메일 형식이 local@domain.tld 구조(공백 불가, 2자 이상 TLD, 연속 점/하이픈 시작·끝 도메인 라벨 금지)에 맞는지 검증한다.
+ */
+export function isValidEmail(raw: string): boolean {
+  const email = raw.trim();
+  if (!email || email.length > 254) return false;
+  if (!BASIC_EMAIL_REGEX.test(email)) return false;
+
+  const atIndex = email.indexOf("@");
+  const local = email.slice(0, atIndex);
+  const domain = email.slice(atIndex + 1);
+
+  if (local.length > 64 || local.startsWith(".") || local.endsWith(".") || local.includes("..")) {
+    return false;
+  }
+
+  const labels = domain.split(".");
+  return labels.every(
+    (label) => label.length > 0 && !label.startsWith("-") && !label.endsWith("-"),
+  );
+}
