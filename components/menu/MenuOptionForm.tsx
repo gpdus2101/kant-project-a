@@ -67,12 +67,12 @@ export default function MenuOptionForm({ menu, groups, defaultTemp }: MenuOption
             ...Object.fromEntries(group.options.map(option => [option.id, option.id === optionId ? 1 : 0])),
         }));
 
-    // 바로 주문은 담은 뒤 주문서로 이동
+    // 바로 주문은 담은 뒤 그 항목만 주문서로 이동
     const submit = (buyNow: boolean) => {
         setError("");
         startTransition(async () => {
-            const result = await addToCart(menu.id, { temp, optionQuantities, request, quantity });
-            if (result === "ok" && buyNow) router.push("/checkout");
+            const { result, cartItemId } = await addToCart(menu.id, { temp, optionQuantities, request, quantity });
+            if (result === "ok" && buyNow) router.push(`/checkout?items=${cartItemId}`);
             else if (result === "ok" || result === "login") setModal(result);
             else {
                 setError(ERROR_MESSAGE[result] ?? "");
