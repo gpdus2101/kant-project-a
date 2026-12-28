@@ -1,1 +1,81 @@
-// 원화 가격 표시·날짜 표시·클래스명 조합 등 여러 페이지와 컴포넌트에서 중복되는 공통 보조 함수를 관리한다.
+/**
+ * [파일 역할]
+ * 원화 가격 표시·날짜 표시·클래스명 조합·ID 파싱 등
+ * 여러 페이지와 컴포넌트에서 중복되는 공통 보조 함수를 관리한다.
+ */
+
+// PostgreSQL int4(integer) 컬럼이 허용하는 최대 양수 값 (초과 시 DB 조회 에러 방지용)
+const MAX_PG_INT = 2147483647;
+
+/**
+ * [함수 역할]
+ * URL 쿼리나 폼 입력값에서 넘어온 단일 값이 유효한 양의 int4 정수 ID인지 검증하고 숫자로 변환한다.
+ * - 사용처: /checkout/complete?orderId=... 검증 및 parseCartItemIds 내부 토큰 검증
+ * - 예시: "12" → 12 / "0", "-1", "12a", "99999999999", ["1"], undefined → null
+ */
+export function parsePositiveIntId(
+  raw: string | string[] | undefined | null,
+): number | null {
+  // 1단계(타입 검사): 배열·undefined·null 등 문자열이 아닌 입력은 즉시 무효(null) 처리한다.
+  // - 이 가드 절을 통과하면 TypeScript가 아래부터 raw를 string 타입으로 확정한다.
+  if (typeof raw !== "string") return null;
+
+  // 2단계(공백 제거): " 12 "처럼 앞뒤 공백이 섞여 들어온 경우도 정상 숫자로 인식하도록 정리한다.
+  const trimmed = raw.trim();
+
+  // 3단계(형식 검사): 문자열 처음(^)부터 끝($)까지 숫자(\d)만 1글자 이상(+) 있는지 정규식으로 확인한다.
+  // - 빈 문자열(""), 소수("1.5"), 음수("-3"), 문자 혼합("12a")을 한 번에 걸러낸다.
+  if (!/^\d+$/.test(trimmed)) return null;
+
+  // 4단계(숫자 변환 및 범위 검사): 숫자 문자열을 number로 바꾼 뒤 정수 여부와 DB int4 범위(1 ~ 2147483647)를 확인한다.
+  // - "0"이나 "99999999999"는 정규식을 통과하지만 DB ID로 유효하지 않으므로 여기서 걸러낸다.
+  const value = Number(trimmed);
+  if (!Number.isInteger(value) || value <= 0 || value > MAX_PG_INT) return null;
+
+  return value;
+}
+
+/**
+ * [함수 역할]
+ * 쉼표로 구분된 장바구니 ID 목록(예: "1,3" 또는 ["1", "3"])을 중복 제거된 양의 int4 정수 배열로 변환한다.
+ * - 사용처: /checkout?items=1,3 쿼리 파싱 및 모의 결제 서버 액션(createOrderAction)의 폼 데이터 재검증
+ * - 예시: "1,3" → [1, 3] / "1,1,3" → [1, 3] / "1,abc", "", undefined → null
+ */
+export function parseCartItemIds(
+  raw: string | string[] | undefined | null,
+): number[] | null {
+  // 1단계(값 존재 여부 확인): 쿼리나 폼 값이 아예 없으면(undefined, null) 즉시 무효(null) 처리한다.
+  if (raw === undefined || raw === null) return null;
+
+  // 2단계(문자열 통일): Next.js searchParams는 ?items=1&items=3처럼 같은 키가 여러 번 오면 string[] 배열로 넘어온다.
+  // - 배열이면 쉼표(",")로 이어 붙여 문자열 하나로 통일하고, 이미 문자열이면 그대로 사용한다.
+  const combined = Array.isArray(raw) ? raw.join(",") : raw;
+
+  // 3단계(공백 제거 및 빈 값 차단): 공백만 있거나 빈 문자열("")이면 주문할 항목이 없으므로 null을 반환한다.
+  const trimmed = combined.trim();
+  if (!trimmed) return null;
+
+  // 4단계(토큰 분리): 쉼표 기준으로 잘라 개별 ID 문자열 배열을 만든다. (예: "1,3" → ["1", "3"])
+  const tokens = trimmed.split(",");
+
+  // 최종 결과 배열(원본 순서 유지)과 중복 여부 확인용 Set(빠른 조회용)을 준비한다.
+  const ids: number[] = [];
+  const seen = new Set<number>();
+
+  // 5단계(개별 검증 및 중복 제거): 모든 토큰을 하나씩 검사한다.
+  for (const token of tokens) {
+    const parsed = parsePositiveIntId(token);
+
+    // 잘못된 값이 하나라도 섞여 있으면 일부만 처리하지 않고 전체를 무효(null)로 차단한다.
+    if (parsed === null) return null;
+
+    // 이미 담긴 ID가 아닐 때만 결과 배열과 Set에 추가하여 중복(예: "1,1,3" → [1, 3])을 제거한다.
+    if (!seen.has(parsed)) {
+      seen.add(parsed);
+      ids.push(parsed);
+    }
+  }
+
+  // 6단계(최종 반환): 반복문을 모두 통과한 뒤 유효한 ID가 1개 이상 있으면 배열을, 아니면 null을 반환한다.
+  return ids.length > 0 ? ids : null;
+}
