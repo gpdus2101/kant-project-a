@@ -40,3 +40,36 @@ export type DailyStats = {
 export type DailyStatsChartProps = {
   data: DailyStats[];
 };
+
+// 통계 조회 기간
+export type StatsPeriod = 7 | 30;
+
+// 카테고리별 판매량 데이터
+export type CategorySales = {
+  category: string;
+  quantity: number;
+};
+
+// 인기 상품 데이터
+export type TopProduct = {
+  id: number;
+  name: string;
+  quantity: number;
+};
+
+// 상품 판매 통계 차트 Props
+export type ProductStatsChartProps = {
+  categorySales: CategorySales[];
+  topProducts: TopProduct[];
+};
+
+// 시간대별 주문량 데이터 타입
+export type HourlyStats = {
+  hour: number;
+  orderCount: number;
+};
+
+// 시간대별 주문량 차트 Props
+export type HourlyStatsChartProps = {
+  data: HourlyStats[];
+};
