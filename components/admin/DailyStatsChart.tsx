@@ -57,7 +57,7 @@ export default function DailyStatsChart({ data }: DailyStatsChartProps) {
             <Bar
               dataKey="orderCount"
               name="주문 수"
-              fill="#2340D9"
+              fill="#8EAFE0"
               radius={[4, 4, 0, 0]}
               maxBarSize={45}
             />
@@ -95,7 +95,7 @@ export default function DailyStatsChart({ data }: DailyStatsChartProps) {
               type="linear"
               dataKey="sales"
               name="매출"
-              stroke="#2340D9"
+              stroke="#7998C8"
               strokeWidth={3}
               dot={{ r: 4 }}
               activeDot={{ r: 6 }}
