@@ -1,25 +1,28 @@
 /**
  * [컴포넌트 역할]
- * 관리자 주문 관리 페이지(/admin/orders) 하단에 표시되는 주문 상세 패널.
+ * 관리자 주문 관리 페이지(/admin/orders)에서 주문 목록 옆에 표시되는 주문 상세 패널.
  * - 선택된 주문 1건(Order)을 props로 전달받아 주문 메뉴·옵션, 결제·회원 정보, 상태 변경 이력을 표시한다.
- * - 팀 공용 Card·Button 컴포넌트를 사용해 관리자 대시보드 UI와 디자인을 통일한다.
+ * - 팀 공용 Card·Badge 컴포넌트를 사용해 관리자 대시보드 UI와 디자인을 통일한다.
  * - 데이터 표시 전용이므로 서버 컴포넌트로 작성한다.
  */
+import Link from "next/link";
 import Button from "../ui/Button";
 import {
   Order,
   ORDER_STATUS_LABEL,
-  ORDER_STATUS_STYLE,
+  ORDER_STATUS_BADGE_COLOR,
   ALLOWED_NEXT_STATUSES,
 } from "@/types/order";
+import Badge from "../ui/Badge";
 import Card from "../ui/Card";
 import OrderForceStatusForm from "./OrderForceStatusForm";
 
-// type OrderDetailProps = {
-//   order: Order;
-// };
+type OrderDetailProps = {
+  order: Order;
+  closeHref: string; // 닫을 때 이동할 주소
+};
 
-export default function OrderDetail({ order }: { order: Order }) {
+export default function OrderDetail({ order, closeHref }: OrderDetailProps) {
   // 현재 주문 상태에서 이동 가능한 다음 상태 목록 조회 (types/order.ts의 허용 규칙 참조)
   const nextStatuses = ALLOWED_NEXT_STATUSES[order.status];
 
@@ -32,19 +35,25 @@ export default function OrderDetail({ order }: { order: Order }) {
   return (
     <Card className="flex flex-col gap-6">
       {/* 상단 헤더: 주문 상세 제목(#주문번호) 및 현재 주문 상태 배지 영역 */}
-      <header className="flex items-center justify-between border-b border-[#e3e6ec] pb-4">
+      <header className="flex items-center gap-2 border-b border-[#e3e6ec] pb-4">
         <h2 className="text-lg font-bold text-[#151821]">
           주문 상세 · {order.id}
         </h2>
-        <span
-          className={`rounded-full border px-3 py-1 text-xs font-medium ${ORDER_STATUS_STYLE[order.status]}`}
-        >
+        <Badge color={ORDER_STATUS_BADGE_COLOR[order.status]}>
           {ORDER_STATUS_LABEL[order.status]}
-        </span>
+        </Badge>
+        <Link
+          href={closeHref}
+          scroll={false}
+          aria-label="주문 상세 닫기"
+          className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-[#5E6472] hover:bg-gray-100"
+        >
+          ✕
+        </Link>
       </header>
 
       {/* 하단 본문: 주문 메뉴 / 결제·회원 정보 / 상태 변경 이력 3개 구역 */}
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 xl:grid-cols-1">
         {/* 1구역: 주문 메뉴 및 선택 옵션 목록 */}
         <div>
           <h3 className="mb-3 text-sm font-bold text-[#151821]">주문 메뉴</h3>

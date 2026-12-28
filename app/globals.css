@@ -10,10 +10,84 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-pretendard);
+  --font-display: var(--font-black-han-sans), var(--font-pretendard);
+}
+
+/* 고정 헤더 높이만큼 스크롤 위치 보정 */
+html:has(.shop-header) {
+  scroll-padding-top: 4rem;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   letter-spacing: -0.09px;
+}
+
+/* 반반 질문 */
+.balance {
+  --cup: min(62vw, 38svh);
+}
+
+.balance-half {
+  transition: filter 0.25s ease-out;
+}
+
+.balance-content {
+  transition: scale 0.25s ease-out;
+}
+
+@media (hover: hover) {
+  .balance-half {
+    filter: brightness(0.8);
+  }
+}
+
+.balance-half:is(:hover, :focus-visible, :active) {
+  filter: none;
+}
+
+.balance-half:is(:hover, :focus-visible, :active) .balance-content {
+  scale: 1.04;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balance-half,
+  .balance-content {
+    transition: none;
+  }
+}
+
+body:has([data-balance]:not([style*="none"])) .shop-footer {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .balance {
+    --cup: min(400px, 50svh, 31vw);
+  }
+
+  /* 질문 화면의 헤더 색 (:not은 이동 후 숨겨진 질문 화면 제외) */
+  body:has([data-balance]:not([style*="none"])) .shop-header {
+    background: transparent;
+    border: none;
+  }
+  body:has([data-balance]:not([style*="none"])) .shop-header-bar {
+    background: currentColor;
+  }
+  body:has([data-balance]:not([style*="none"])[data-left="espresso"]) .shop-header {
+    --logo-color: #ffffff;
+  }
+  body:has([data-balance]:not([style*="none"])[data-right="espresso"]) .shop-header {
+    color: #f6ddb8;
+  }
+  body:has([data-balance]:not([style*="none"])[data-right="citrus"]) .shop-header {
+    color: #5c1220;
+  }
+  body:has([data-balance]:not([style*="none"])[data-right="latte"]) .shop-header {
+    color: #3a1d10;
+  }
+  body:has([data-balance]:not([style*="none"])[data-right="berry"]) .shop-header {
+    color: #33174f;
+  }
 }

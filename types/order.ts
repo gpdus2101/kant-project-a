@@ -3,6 +3,7 @@
  * 주문 관리 기능 전반(DB 조회, 목록·상세 화면, 상태 변경 검증)에서
  * 공통으로 사용하는 주문 타입과 픽업 상태 규칙을 정의한다.
  */
+import type { BadgeColor } from "@/components/ui/Badge";
 
 /**
  * 주문 1건의 전체 정보 (orders 테이블 + 연결된 order_items 배열)
@@ -55,13 +56,13 @@ export const ORDER_STATUS_LABEL = {
   picked_up: "픽업 완료",
   cancelled: "주문 취소",
 };
-// 주문 상태별 색상 스타일 (배지·버튼 등에서 공통 사용)
-export const ORDER_STATUS_STYLE = {
-  paid: "bg-blue-50 text-blue-700 border-blue-200", // 주문 접수: 파랑
-  preparing: "bg-amber-50 text-amber-700 border-amber-200", // 음료 제조 중: 주황
-  ready: "bg-emerald-50 text-emerald-700 border-emerald-200", // 픽업 대기 중: 초록
-  picked_up: "bg-gray-100 text-gray-500 border-gray-200", // 픽업 완료: 회색
-  cancelled: "bg-red-50 text-red-600 border-red-200", // 주문 취소: 빨강
+// 주문 상태별 배지 색상 (공용 Badge의 color 값)
+export const ORDER_STATUS_BADGE_COLOR: Record<OrderStatus, BadgeColor> = {
+  paid: "blue", // 주문 접수
+  preparing: "amber", // 음료 제조 중
+  ready: "green", // 픽업 대기 중
+  picked_up: "gray", // 픽업 완료
+  cancelled: "red", // 주문 취소
 };
 
 // 주문 상태별 텍스트 색상 (버튼 내부 라벨용)
