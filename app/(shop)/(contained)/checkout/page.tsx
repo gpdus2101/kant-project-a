@@ -1,9 +1,8 @@
 /**
  * [페이지 역할]
  * 사용자 주문서 페이지 (/checkout)
- * - 서버 컴포넌트로서 로그인 여부를 확인하고, URL 쿼리(?items=1,3)로 전달받은 장바구니 항목과
- *   회원정보 기본값(이름·연락처·주소)을 DB에서 조회한다.
- * - 추후 4·5단계에서 모의 결제 서버 액션(actions.ts)과 주문서 폼(CheckoutForm)을 연결할 예정이다.
+ * - URL 쿼리(?items=1,3)로 전달받은 장바구니 항목과 회원정보 기본값(이름·연락처·주소)을 DB에서 조회해
+ *   주문서 입력 폼(CheckoutForm)과 모의 결제 서버 액션(actions.ts)에 연결한다.
  */
 import { getCartItemsByIds } from "@/lib/cart";
 import { getMemberProfile } from "@/lib/mypage";
@@ -14,6 +13,7 @@ import { parseCartItemIds } from "@/lib/utils";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
+import CheckoutForm from "@/components/order/CheckoutForm";
 
 // Next.js 16에서 searchParams는 Promise 형태로 전달되므로 await로 꺼내 써야 한다.
 // ?items=1,3(string)뿐 아니라 ?items=1&items=3(string[]) 형태도 허용한다.
@@ -81,17 +81,26 @@ async function CheckoutSection({
   if (!member) {
     return <CheckoutNotice message="회원 정보를 찾을 수 없습니다." />;
   }
+  // 5단계(화면·제출 대상 일치): URL에 없는 번호나 타인 ID가 섞여 일부만 조회된 경우를 대비해
+  // 실제 조회된 본인 소유 항목의 ID(validItemIds)만 CheckoutForm에 전달한다.
+  const validItemIds = items.map((item) => item.id);
+  const hasMissingItems = validItemIds.length !== itemIds.length;
 
-  // 5단계(임시 확인 화면): 추후 CheckoutForm 구현 후 교체 예정
+  // 6단계(주문서 폼 렌더링): 제외된 항목이 있으면 상단 경고 문구를 표시하고 CheckoutForm을 그린다.
   return (
-    <Card>
-      <p>
-        선택된 항목: {items.length}종 / 주문자: {member.name}
-      </p>
-    </Card>
+    <div className="flex flex-col gap-4">
+      {hasMissingItems && (
+        <p
+          role="alert"
+          className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-700"
+        >
+          요청하신 항목 중 일부는 장바구니에서 찾을 수 없어 제외되었습니다.
+        </p>
+      )}
+      <CheckoutForm items={items} itemIds={validItemIds} member={member} />
+    </div>
   );
 }
-
 /**
  * [안내 UI 헬퍼 컴포넌트]
  * - 잘못된 쿼리·빈 조회 결과·회원정보 없음 케이스에서 동일한 안내 카드와 /cart 이동 버튼을 재사용한다.

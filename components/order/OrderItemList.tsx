@@ -24,7 +24,7 @@ export default function OrderItemList({ items }: OrderItemListProps) {
   if (items.length === 0)
     return (
       <p className="py-4 text-center  text-sm text-[#5E6472]">
-        "주문 품목 정보가 없습니다.";
+        주문 품목 정보가 없습니다.
       </p>
     );
 
@@ -57,8 +57,7 @@ export default function OrderItemList({ items }: OrderItemListProps) {
 
               {/* 1잔 단가 및 주문 수량 (tabular-nums로 숫자 폭을 일정하게 맞춤) */}
               <p className="text-xs text-[#5E6472] tabular-nums">
-                ₩{item.unit_price.toLocaleString("ko-KR")}
-                {item.quantity}개
+                ₩{item.unit_price.toLocaleString("ko-KR")} x {item.quantity}개
               </p>
             </div>
 
