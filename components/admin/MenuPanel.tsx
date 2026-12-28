@@ -3,13 +3,16 @@ import Link from "next/link";
 import MenuForm from "@/components/admin/MenuForm";
 import Card from "@/components/ui/Card";
 import type { Menu } from "@/types/menu";
+import type { AdminOptionGroup } from "@/types/option";
 
 type MenuPanelProps = {
     menu?: Menu;
+    optionGroups: AdminOptionGroup[]; // 고를 수 있는 옵션 그룹 전체
+    linkedGroupIds: number[]; // 이 메뉴에 연결된 옵션 그룹 id
     closeHref: string; // 닫을 때 이동할 주소
 };
 
-export default function MenuPanel({ menu, closeHref }: MenuPanelProps) {
+export default function MenuPanel({ menu, optionGroups, linkedGroupIds, closeHref }: MenuPanelProps) {
     return (
         <Card className="flex flex-col gap-6">
             <header className="flex items-center gap-2 border-b border-[#e3e6ec] pb-4">
@@ -24,7 +27,12 @@ export default function MenuPanel({ menu, closeHref }: MenuPanelProps) {
                 </Link>
             </header>
 
-            <MenuForm menu={menu} closeHref={closeHref} />
+            <MenuForm
+                menu={menu}
+                optionGroups={optionGroups}
+                linkedGroupIds={linkedGroupIds}
+                closeHref={closeHref}
+            />
         </Card>
     );
 }
