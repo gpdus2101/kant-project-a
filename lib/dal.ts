@@ -59,3 +59,17 @@ export async function isAdminLoggedIn(): Promise<boolean> {
   if (adminId) return true;
   else return false;
 }
+
+// 로그인한 관리자 정보 가져오기 (로그인하지 않았으면 undefined)
+export async function getCurrentAdmin(): Promise<
+  { id: number; name: string } | undefined
+> {
+  const adminId = await getSessionAdminId();
+  if (!adminId) return undefined;
+
+  const result = await pool.query<{ id: number; name: string }>(
+    "SELECT id, name FROM public.admin WHERE id = $1",
+    [adminId],
+  );
+  return result.rows[0];
+}
