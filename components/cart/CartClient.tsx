@@ -27,9 +27,15 @@ type CartClientProps = {
 };
 
 export default function CartClient({ items }: CartClientProps) {
+  // 품절된 항목은 선택할 수 없다.
+  const selectableItems = useMemo(
+    () => items.filter((item) => item.stock > 0),
+    [items],
+  );
+
   // 초기 진입 시 장바구니의 모든 항목을 기본 선택 상태로 둔다.
   const [selectedIds, setSelectedIds] = useState<number[]>(() =>
-    items.map((item) => item.id),
+    selectableItems.map((item) => item.id),
   );
 
   // 서버 액션 실패 시 상단에 보여줄 에러 안내 문구
@@ -41,13 +47,32 @@ export default function CartClient({ items }: CartClientProps) {
   // 삭제 등으로 items 목록에서 사라진 ID가 selectedIds에 남아있더라도
   // 현재 실제로 존재하는 항목 ID만 걸러내어 선택 개수·합계가 어긋나지 않도록 유지한다.
   const validSelectedIds = useMemo(() => {
-    const itemIdSet = new Set(items.map((item) => item.id));
+    const itemIdSet = new Set(selectableItems.map((item) => item.id));
     return selectedIds.filter((id) => itemIdSet.has(id));
-  }, [items, selectedIds]);
+  }, [selectableItems, selectedIds]);
+
+  // 메뉴별 장바구니 총수량 (옵션이 다르면 여러 줄로 담기므로 합쳐서 재고와 비교)
+  const cartQuantity = (productId: number, onlySelected = false) =>
+    items.reduce(
+      (sum, item) =>
+        item.product_id === productId &&
+        (!onlySelected || validSelectedIds.includes(item.id))
+          ? sum + item.quantity
+          : sum,
+      0,
+    );
+
+  // 선택한 항목 중 재고보다 많이 담은 메뉴가 있으면 주문할 수 없다.
+  const hasShortage = items.some(
+    (item) =>
+      validSelectedIds.includes(item.id) &&
+      cartQuantity(item.product_id, true) > item.stock,
+  );
 
   // 전체 선택 체크박스 상태: 항목이 1개 이상이고 모든 항목이 선택되었을 때만 true
   const isAllSelected =
-    items.length > 0 && validSelectedIds.length === items.length;
+    selectableItems.length > 0 &&
+    validSelectedIds.length === selectableItems.length;
 
   // 선택된 항목(validSelectedIds)만 순회하며 메뉴 금액·옵션 추가 금액·총 결제 금액을 계산한다.
   // items나 선택 목록이 바뀔 때만 다시 계산하도록 useMemo로 감싼다.
@@ -79,7 +104,7 @@ export default function CartClient({ items }: CartClientProps) {
     if (isAllSelected) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(items.map((item) => item.id));
+      setSelectedIds(selectableItems.map((item) => item.id));
     }
   };
 
@@ -190,12 +215,12 @@ export default function CartClient({ items }: CartClientProps) {
           <input
             type="checkbox"
             checked={isAllSelected}
-            disabled={isPending}
+            disabled={isPending || selectableItems.length === 0}
             onChange={handleToggleAll}
             className="h-4 w-4 cursor-pointer accent-(--color-main)"
           />
           <span>
-            전체 선택 ({validSelectedIds.length}/{items.length})
+            전체 선택 ({validSelectedIds.length}/{selectableItems.length})
           </span>
         </label>
 
@@ -228,6 +253,10 @@ export default function CartClient({ items }: CartClientProps) {
             <CartItem
               key={item.id}
               item={item}
+              maxQuantity={Math.min(
+                99,
+                item.stock - (cartQuantity(item.product_id) - item.quantity),
+              )}
               checked={validSelectedIds.includes(item.id)}
               disabled={isPending}
               onToggle={handleToggleItem}
@@ -251,6 +280,7 @@ export default function CartClient({ items }: CartClientProps) {
           <CartSummary
             summary={summary}
             selectedIds={validSelectedIds}
+            hasShortage={hasShortage}
             disabled={isPending}
           />
         </aside>

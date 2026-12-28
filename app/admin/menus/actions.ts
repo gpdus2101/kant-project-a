@@ -11,6 +11,7 @@ import { TEMP_OPTION_LABEL, type MenuField, type MenuFormState } from "@/types/m
 const LOGIN_REQUIRED = "관리자 로그인이 필요합니다.";
 const CHECK_INPUT = "입력한 내용을 확인해 주세요.";
 const MAX_INTEGER = 2147483647; // DB integer 최댓값
+const MAX_STOCK = 99999;
 const MAX_DECIMAL = 99999.9; // DB numeric(6,1) 최댓값
 
 // 입력값 검증 및 변환
@@ -24,10 +25,10 @@ function parseMenuForm(formData: FormData) {
         return value;
     };
 
-    const integer = (field: MenuField) => {
+    const integer = (field: MenuField, max = MAX_INTEGER) => {
         const value = text(field);
         if (!/^\d+$/.test(value)) errors[field] = "0 이상의 정수를 입력해 주세요.";
-        else if (Number(value) > MAX_INTEGER) errors[field] = "입력할 수 있는 값을 넘었습니다.";
+        else if (Number(value) > max) errors[field] = "입력할 수 있는 값을 넘었습니다.";
         return Number(value);
     };
 
@@ -71,6 +72,7 @@ function parseMenuForm(formData: FormData) {
         decimal("caffeine_mg"),
         url("image_url", true),
         url("source_url"),
+        integer("stock", MAX_STOCK),
     ];
 
     // 체크한 옵션 그룹 id (중복 제거)
@@ -147,8 +149,8 @@ export async function createMenu(_prev: MenuFormState, formData: FormData): Prom
         await saveMenuWithGroups(
             `INSERT INTO public.products
                 (name, brand, category, price, temp_option, calories, carbs_g, protein_g, fat_g, sugar_g,
-                 sodium_mg, caffeine_mg, image_url, source_url)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                 sodium_mg, caffeine_mg, image_url, source_url, stock)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
              RETURNING id`,
             values,
             groupIds,
@@ -174,14 +176,18 @@ export async function updateMenu(id: number, _prev: MenuFormState, formData: For
         const groupError = await checkOptionGroups(groupIds);
         if (groupError) return { message: CHECK_INPUT, errors: { option_group_ids: groupError } };
 
+        // 수정하는 동안 팔린 수량이 사라지지 않도록, 화면에 보였던 재고와의 차이만큼만 더하고 뺀다
+        const shownStock = Number(formData.get("shown_stock"));
+        if (!Number.isInteger(shownStock)) return { message: CHECK_INPUT, errors: {} };
+
         const updated = await saveMenuWithGroups(
             `UPDATE public.products
              SET name = $1, brand = $2, category = $3, price = $4, temp_option = $5, calories = $6, carbs_g = $7,
                  protein_g = $8, fat_g = $9, sugar_g = $10, sodium_mg = $11, caffeine_mg = $12, image_url = $13,
-                 source_url = $14
-             WHERE id = $15
+                 source_url = $14, stock = GREATEST(stock + $15::int - $16::int, 0)
+             WHERE id = $17
              RETURNING id`,
-            [...values, id],
+            [...values, shownStock, id],
             groupIds,
         );
         if (!updated) return { message: "메뉴를 찾을 수 없습니다.", errors: {} };

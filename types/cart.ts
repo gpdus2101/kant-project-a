@@ -14,6 +14,7 @@ export type CartItem = {
   name: string; // 메뉴명 (products.name)
   image_url: string; // 메뉴 썸네일 이미지 URL (products.image_url)
   price: number; // 메뉴 기본 판매가 (원, products.price)
+  stock: number; // 메뉴의 남은 재고 (products.stock, 0이면 품절)
   option_price: number; // 선택한 옵션의 추가 금액 (원, cart_items.option_price)
   quantity: number; // 담은 수량 (1~99, cart_items.quantity)
   options: string[]; // 선택한 옵션 목록 (DB text[] → 문자열 배열, 예: ["ICE", "샷 추가"])

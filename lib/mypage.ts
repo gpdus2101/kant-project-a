@@ -1,6 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
-import { pool } from "@/lib/db";
+import { pool, withTransaction } from "@/lib/db";
+import { restoreOrderStock } from "@/lib/stock";
 import type {
   MemberProfile,
   UpdateMemberProfile,
@@ -150,21 +151,25 @@ export async function getMyOrderDetail(
   };
 }
 
-// 회원별 주문 취소
+// 회원별 주문 취소 (재고도 함께 복구)
 export async function cancelMyOrder(
   memberId: number,
   orderId: number,
 ): Promise<boolean> {
-  const result = await pool.query(
-    `UPDATE public.orders
-     SET status = 'cancelled'
-     WHERE id = $1
-       AND member_id = $2
-       AND status = 'paid'`,
-    [orderId, memberId],
-  );
+  return withTransaction(async (client) => {
+    const result = await client.query(
+      `UPDATE public.orders
+       SET status = 'cancelled'
+       WHERE id = $1
+         AND member_id = $2
+         AND status = 'paid'`,
+      [orderId, memberId],
+    );
+    if (result.rowCount !== 1) return false;
 
-  return result.rowCount === 1;
+    await restoreOrderStock(client, orderId);
+    return true;
+  });
 }
 
 // 회원 비밀번호 변경

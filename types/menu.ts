@@ -12,6 +12,7 @@ export type Menu = {
     sodium_mg: number; // 나트륨 함량 (mg)
     caffeine_mg: number; // 카페인 함량 (mg)
     temp_option: TempOption | null; // 선택 가능한 온도
+    stock: number; // 남은 재고 (0이면 품절)
     image_url: string | null; // 메뉴 이미지 URL
     source_url: string | null; // 원본 출처 페이지 URL
 };

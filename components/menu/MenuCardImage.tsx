@@ -14,10 +14,11 @@ import Image from "next/image";
 type MenuCardImageProps = {
     imageUrl: string | null; // 기본 노출 이미지 경로 (ICE 또는 단일 온도 대표 이미지)
     hotImageUrl: string | null; // BOTH 메뉴의 호버용 HOT 이미지 경로 (해당 없으면 null)
+    soldOut?: boolean; // 품절이면 이미지를 흐리게 덮고 문구 표시
     alt: string; // 스크린 리더·이미지 로드 실패 시 표시할 메뉴명
 };
 
-export default function MenuCardImage({ imageUrl, hotImageUrl, alt }: MenuCardImageProps) {
+export default function MenuCardImage({ imageUrl, hotImageUrl, soldOut = false, alt }: MenuCardImageProps) {
     // 로드에 실패한 HOT 이미지 URL 자체를 저장한다.
     // boolean 대신 URL 문자열을 저장하면, 부모에서 hotImageUrl이 다른 메뉴로 바뀔 때
     // 별도 useEffect로 상태를 초기화하지 않아도 새 경로를 자동으로 다시 시도할 수 있다.
@@ -58,6 +59,11 @@ export default function MenuCardImage({ imageUrl, hotImageUrl, alt }: MenuCardIm
             ) : (
                 <span className="absolute inset-0 flex items-center justify-center text-sm text-gray-500">
                     이미지 준비 중
+                </span>
+            )}
+            {soldOut && (
+                <span className="absolute inset-0 flex items-center justify-center bg-white/65">
+                    <span className="rounded-full bg-[#151821] px-4 py-1.5 text-sm font-bold text-white">품절</span>
                 </span>
             )}
         </div>

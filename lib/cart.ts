@@ -20,11 +20,11 @@ export async function getCartItems(memberId: number): Promise<CartItem[]> {
   // Next.js 캐시를 비활성화하고 요청 시마다 DB에서 최신 장바구니 목록을 읽어온다.
   await connection();
 
-  // cart_items(ci)와 products(p)를 product_id 기준으로 JOIN하여 화면 표시에 필요한 8개 컬럼 조회
+  // cart_items(ci)와 products(p)를 product_id 기준으로 JOIN하여 화면 표시에 필요한 9개 컬럼 조회
   // - WHERE ci.member_id = $1: 로그인한 본인 소유 항목만 조회 (타인 데이터 노출 방지)
   // - ORDER BY ci.created_at DESC, ci.id DESC: 가장 최근에 담은 항목이 목록 상단에 오도록 정렬
   const cartResult = await pool.query<CartItem>(
-    `SELECT ci.id, ci.product_id, p.name, ci.quantity, ci.options, ci.option_price, p.image_url, p.price
+    `SELECT ci.id, ci.product_id, p.name, ci.quantity, ci.options, ci.option_price, p.image_url, p.price, p.stock
     FROM public.cart_items AS ci
     JOIN public.products p ON p.id = ci.product_id
     WHERE ci.member_id = $1
@@ -52,7 +52,7 @@ export async function getCartItemsByIds(
 
   // 본인 소유(ci.member_id = $1)이면서 전달받은 ID 배열에 포함된 항목(ci.id = ANY($2::int[]))만 조회
   const cartResult = await pool.query<CartItem>(
-    `SELECT ci.id, ci.product_id, p.name, ci.quantity, ci.options, ci.option_price, p.image_url, p.price
+    `SELECT ci.id, ci.product_id, p.name, ci.quantity, ci.options, ci.option_price, p.image_url, p.price, p.stock
     FROM public.cart_items AS ci
     JOIN public.products p ON p.id = ci.product_id
     WHERE ci.member_id = $1 AND ci.id = ANY($2::int[])

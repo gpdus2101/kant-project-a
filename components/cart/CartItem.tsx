@@ -7,12 +7,14 @@
 "use client";
 
 import type { CartItem as CartItemType } from "@/types/cart";
+import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import QuantityStepper from "@/components/ui/QuantityStepper";
 import { CloseIcon } from "@/components/ui/Icons";
 
 type CartItemProps = {
   item: CartItemType; // DB에서 조회한 장바구니 항목 1건 데이터
+  maxQuantity: number; // 재고 안에서 늘릴 수 있는 최대 수량 (옵션이 다른 같은 메뉴의 수량 제외)
   checked: boolean; // 현재 이 항목이 체크박스로 선택되어 있는지 여부
   disabled?: boolean; // 서버 요청 진행 중일 때 중복 조작을 막기 위한 비활성화 플래그
   onToggle: (id: number) => void; // 체크박스 토글 시 호출
@@ -22,6 +24,7 @@ type CartItemProps = {
 
 export default function CartItem({
   item,
+  maxQuantity,
   checked,
   disabled = false,
   onToggle,
@@ -32,20 +35,23 @@ export default function CartItem({
   const unitPrice = item.price + item.option_price;
   const subtotal = unitPrice * item.quantity;
 
+  const soldOut = item.stock === 0;
+  const overStock = !soldOut && item.quantity > maxQuantity;
+
   return (
     <Card padding="sm" className="flex items-start gap-3 sm:items-center sm:gap-4 sm:p-4">
       {/* 개별 선택 체크박스: 선택 여부에 따라 우측 결제 예정 금액과 주문 대상에 반영된다. */}
       <input
         type="checkbox"
         checked={checked}
-        disabled={disabled}
+        disabled={disabled || soldOut}
         onChange={() => onToggle(item.id)}
         aria-label={`${item.name} 선택`}
-        className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-(--color-main) sm:mt-0"
+        className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-(--color-main) disabled:cursor-not-allowed sm:mt-0"
       />
 
       {/* 메뉴 썸네일 이미지 (이미지 URL이 비어 있을 경우 대체 문구 표시) */}
-      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
+      <div className={`h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-gray-50 ${soldOut ? "opacity-40" : ""}`}>
         {item.image_url ? (
           <img
             src={item.image_url}
@@ -79,6 +85,18 @@ export default function CartItem({
             <p className="mt-0.5 text-xs text-[#5E6472]">
               단가 ₩{unitPrice.toLocaleString("ko-KR")}
             </p>
+
+            {/* 재고 안내: 품절이면 선택할 수 없고, 재고보다 많으면 수량을 줄여야 주문할 수 있다. */}
+            {soldOut && (
+              <Badge color="red" className="mt-1.5">
+                품절
+              </Badge>
+            )}
+            {overStock && (
+              <p className="mt-1 text-xs font-medium text-red-600">
+                이 메뉴는 {item.stock}개 남았습니다. 수량을 줄여 주세요.
+              </p>
+            )}
           </div>
 
           {/* 개별 삭제(X) 버튼: 클릭 시 이 장바구니 항목 1건만 DB에서 삭제한다. */}
@@ -97,6 +115,7 @@ export default function CartItem({
         <div className="flex items-center justify-between gap-2 pt-1">
           <QuantityStepper
             value={item.quantity}
+            max={maxQuantity}
             disabled={disabled}
             onChange={(nextQuantity) => onChangeQuantity(item.id, nextQuantity)}
           />

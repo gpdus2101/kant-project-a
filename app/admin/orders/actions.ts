@@ -7,11 +7,52 @@
  */
 "use server";
 
-import { pool } from "@/lib/db";
+import { withTransaction } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { isAdminLoggedIn } from "@/lib/dal";
+import { deductOrderStock, restoreOrderStock, StockError } from "@/lib/stock";
 import { ALLOWED_NEXT_STATUSES, OrderStatus } from "@/types/order";
 import { ORDER_STATUS_LABEL } from "@/types/order";
+
+/**
+ * [함수 역할]
+ * 주문 상태를 바꾸고 재고를 맞춘다. (취소하면 복구, 취소를 되돌리면 다시 차감)
+ * - 주문 행을 잠가 같은 주문을 동시에 취소해도 재고가 두 번 복구되지 않게 한다.
+ * - 반환값: 실패 안내 문구 (성공하면 null)
+ */
+async function changeOrderStatus(
+  id: number,
+  nextStatus: OrderStatus,
+  onlyAllowedNext: boolean, // true면 정해진 다음 단계로만 변경 가능
+): Promise<string | null> {
+  return withTransaction(async (client) => {
+    const currentResult = await client.query<{ status: OrderStatus }>(
+      "SELECT status FROM public.orders WHERE id = $1 FOR UPDATE",
+      [id],
+    );
+    if (currentResult.rows.length === 0) return "주문을 찾을 수 없습니다.";
+
+    const currentStatus = currentResult.rows[0].status;
+    if (
+      onlyAllowedNext &&
+      !ALLOWED_NEXT_STATUSES[currentStatus].includes(nextStatus)
+    ) {
+      return "변경할 수 없는 주문 상태입니다.";
+    }
+
+    if (currentStatus !== "cancelled" && nextStatus === "cancelled") {
+      await restoreOrderStock(client, id);
+    } else if (currentStatus === "cancelled" && nextStatus !== "cancelled") {
+      await deductOrderStock(client, id);
+    }
+
+    await client.query("UPDATE public.orders SET status = $1 WHERE id = $2", [
+      nextStatus,
+      id,
+    ]);
+    return null;
+  });
+}
 
 /**
  * [함수 역할]
@@ -34,28 +75,9 @@ export async function updateOrderStatus(
   }
 
   try {
-    // 2단계(조회): 현재 DB에 저장된 이 주문의 상태를 먼저 확인한다.
-    const currentResult = await pool.query<{ status: OrderStatus }>(
-      "SELECT status FROM public.orders WHERE id = $1",
-      [id],
-    );
-    if (currentResult.rows.length === 0) return "주문을 찾을 수 없습니다.";
-
-    // 3단계(상태 전이 검증): 화면에서 버튼을 숨기는 것 외에 서버에서도 허용된 다음 상태인지 검사한다.
-    // (예: 완료/취소된 주문을 되돌리거나 단계를 건너뛰는 잘못된 요청을 차단)
-    const currentStatus = currentResult.rows[0].status;
-    if (
-      !ALLOWED_NEXT_STATUSES[currentStatus].includes(nextStatus as OrderStatus)
-    ) {
-      return "변경할 수 없는 주문 상태입니다.";
-    }
-
-    // 4단계(DB 수정): 검증을 통과한 경우에만 orders 테이블의 status 컬럼을 새 상태로 업데이트한다.
-    const result = await pool.query(
-      "UPDATE public.orders SET status = $1 WHERE id = $2",
-      [nextStatus, id],
-    );
-    if (result.rowCount === 0) return "주문을 찾을 수 없습니다.";
+    // 2~4단계(조회·검증·수정): 허용된 다음 상태인지 확인한 뒤 상태와 재고를 함께 변경한다.
+    const failMessage = await changeOrderStatus(id, nextStatus as OrderStatus, true);
+    if (failMessage) return failMessage;
 
     // 5단계(화면 갱신): /admin/orders 경로의 서버 데이터를 다시 불러오게 해서
     // 새로고침 없이 위쪽 주문 목록과 아래쪽 주문 상세가 동시에 최신 상태로 바뀌도록 한다.
@@ -94,17 +116,17 @@ export async function forceUpdateOrderStatus(
   }
 
   try {
-    // 3단계(DB 수정): orders 테이블의 status를 선택한 상태로 업데이트
-    const result = await pool.query(
-      "UPDATE public.orders SET status = $1 WHERE id = $2",
-      [nextStatus, id],
-    );
-    if (result.rowCount === 0) return "주문을 찾을 수 없습니다.";
+    // 3단계(DB 수정): 선택한 상태로 변경하고 재고를 맞춘다.
+    const failMessage = await changeOrderStatus(id, nextStatus as OrderStatus, false);
+    if (failMessage) return failMessage;
 
     // 4단계(화면 갱신): /admin/orders 경로 캐시 무효화로 목록·상세 화면 즉시 반영
     revalidatePath("/admin/orders");
     return "주문 상태가 변경되었습니다.";
   } catch (error) {
+    if (error instanceof StockError) {
+      return `재고가 부족해 취소를 되돌릴 수 없습니다: ${error.menuNames.join(", ")}`;
+    }
     console.error("상태 강제 변경 실패", error);
     return "상태 변경에 실패했습니다.";
   }
