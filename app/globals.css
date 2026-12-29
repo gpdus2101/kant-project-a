@@ -58,7 +58,7 @@ body {
   }
 }
 
-body:has([data-balance]:not([style*="none"])) .shop-footer {
+main:has([data-balance]:not([style*="none"])) + .shop-footer {
   display: none;
 }
 
@@ -67,34 +67,35 @@ body:has([data-balance]:not([style*="none"])) .shop-footer {
     --cup: min(400px, 50svh, 31vw);
   }
 
-  /* 질문 화면의 헤더 색 (:not은 이동 후 숨겨진 질문 화면 제외) */
-  body:has([data-balance]:not([style*="none"])) .shop-header {
+  /* 질문 화면의 헤더 색. 숨겨진 이전 화면이 로그인 등 다른 레이아웃의 헤더에 영향을 주지 않도록 바로 옆 main만 확인
+     (:not은 이동 후 숨겨진 질문 화면 제외) */
+  .shop-header:has(+ main [data-balance]:not([style*="none"])) {
     background: transparent;
     border: none;
   }
   /* 결과 화면은 스크롤되므로 배경과 같은 색으로 헤더를 채움 */
-  body:has([data-balance-result]:not([style*="none"])[data-left="espresso"]) .shop-header {
+  .shop-header:has(+ main [data-balance-result]:not([style*="none"])[data-left="espresso"]) {
     background: linear-gradient(90deg, #2a1510 50%, #ddb892 50%);
   }
-  body:has([data-balance-result]:not([style*="none"])[data-left="citrus"]) .shop-header {
+  .shop-header:has(+ main [data-balance-result]:not([style*="none"])[data-left="citrus"]) {
     background: linear-gradient(90deg, #ffb39c 50%, #c7b5ea 50%);
   }
-  body:has([data-balance]:not([style*="none"])) .shop-header-bar {
+  .shop-header:has(+ main [data-balance]:not([style*="none"])) .shop-header-bar {
     background: currentColor;
   }
-  body:has([data-balance]:not([style*="none"])[data-left="espresso"]) .shop-header {
+  .shop-header:has(+ main [data-balance]:not([style*="none"])[data-left="espresso"]) {
     --logo-color: #ffffff;
   }
-  body:has([data-balance]:not([style*="none"])[data-right="espresso"]) .shop-header {
+  .shop-header:has(+ main [data-balance]:not([style*="none"])[data-right="espresso"]) {
     color: #f6ddb8;
   }
-  body:has([data-balance]:not([style*="none"])[data-right="citrus"]) .shop-header {
+  .shop-header:has(+ main [data-balance]:not([style*="none"])[data-right="citrus"]) {
     color: #5c1220;
   }
-  body:has([data-balance]:not([style*="none"])[data-right="latte"]) .shop-header {
+  .shop-header:has(+ main [data-balance]:not([style*="none"])[data-right="latte"]) {
     color: #3a1d10;
   }
-  body:has([data-balance]:not([style*="none"])[data-right="berry"]) .shop-header {
+  .shop-header:has(+ main [data-balance]:not([style*="none"])[data-right="berry"]) {
     color: #33174f;
   }
 }
