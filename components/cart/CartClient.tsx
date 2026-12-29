@@ -89,13 +89,11 @@ export default function CartClient({ items }: CartClientProps) {
       optionTotal += item.option_price * item.quantity;
     }
 
-    const discount = 0;
     return {
       itemCount,
       menuTotal,
       optionTotal,
-      discount,
-      totalPrice: menuTotal + optionTotal - discount,
+      totalPrice: menuTotal + optionTotal,
     };
   }, [items, validSelectedIds]);
 

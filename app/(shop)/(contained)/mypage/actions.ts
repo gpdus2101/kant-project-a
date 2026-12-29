@@ -90,14 +90,6 @@ export async function changePasswordAction(
   // 로그인 회원 ID 확인
   const memberId = await requireUserId();
 
-  // 해싱 적용 전까지 개발 환경에서만 허용
-  if (process.env.NODE_ENV !== "development") {
-    return {
-      success: false,
-      message: "현재 비밀번호 변경 기능을 이용할 수 없습니다.",
-    };
-  }
-
   try {
     return await changeMemberPassword(memberId, formData);
   } catch {

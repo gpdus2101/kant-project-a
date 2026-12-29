@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { pool, withTransaction } from "@/lib/db";
 import { restoreOrderStock } from "@/lib/stock";
+import { MIN_PASSWORD_LENGTH } from "@/lib/utils";
 import type {
   MemberProfile,
   UpdateMemberProfile,
@@ -201,10 +202,10 @@ export async function changeMemberPassword(
   }
 
   // 새 비밀번호 길이 검증
-  if (newPassword.length < 8) {
+  if (newPassword.length < MIN_PASSWORD_LENGTH) {
     return {
       success: false,
-      message: "새 비밀번호는 8자 이상 입력해 주세요.",
+      message: `새 비밀번호는 ${MIN_PASSWORD_LENGTH}자 이상 입력해 주세요.`,
     };
   }
 

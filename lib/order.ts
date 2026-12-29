@@ -4,6 +4,7 @@
  * 화면 컴포넌트(page.tsx)와 DB 쿼리 로직을 분리하여 유지보수를 쉽게 하기 위해 만들었다.
  */
 import { pool } from "@/lib/db";
+import { getPaging, type PageParam } from "@/lib/paginate";
 import { connection } from "next/server";
 import {
   Order,
@@ -23,70 +24,109 @@ const ORDER_BY_SQL: Record<OrderSortValue, string> = {
   price_asc: "total_price ASC, id ASC",
 };
 
+const ORDER_COLUMNS =
+  "id, created_at, status, total_price, recipient_name, recipient_phone, address";
+
+type OrderFilters = {
+  status?: OrderStatus; // 없으면 전체
+  sort?: OrderSortValue;
+  keyword?: string; // 주문번호 또는 주문자명
+  from?: string; // 시작일 (YYYY-MM-DD, 한국 시간)
+  to?: string; // 종료일
+  page?: PageParam;
+};
+
 /**
  * [함수 역할]
- * 관리자 주문 관리 페이지에 표시할 주문 목록과 각 주문의 음료 품목(items)을 함께 조회한다.
- * - status를 생략하면 전체 주문을, OrderStatus를 넘기면 해당 상태의 주문만 필터링해서 가져온다.
- * - sort로 정렬 기준(최신순·오래된순·결제 금액 높은순/낮은순)을 지정하며 기본값은 "latest"이다.
- * - 사용처: app/admin/orders/page.tsx
- * - 반환값: 각 주문 안에 items(OrderItem[])가 묶인 Order 배열
+ * 주문 목록에 각 주문의 음료 품목(items)을 붙인다.
+ * - 품목은 전달받은 주문의 것만 조회하고, 메뉴명은 products와 JOIN하여 가져온다.
  */
-export async function getOrders(
-  status?: OrderStatus,
-  sort: OrderSortValue = "latest",
-): Promise<Order[]> {
-  // Next.js 캐시를 비활성화하고 요청할 때마다 DB에서 최신 주문 상태를 불러오기 위해 호출
-  await connection();
+async function attachItems(orders: Omit<Order, "items">[]): Promise<Order[]> {
+  if (orders.length === 0) return [];
 
-  // 화이트리스트 매핑 객체에서 현재 정렬 코드에 해당하는 ORDER BY 절을 꺼낸다.
-  const orderBy = ORDER_BY_SQL[sort];
-
-  // 1단계: 주문 기본 정보 조회
-  // - status가 없으면(전체 탭) 조건 없이 조회하고, status가 있으면 WHERE status = $1로 필터링한다.
-  // - 바로 return하지 않고 변수에 담아두는 이유: 아래 2단계 음료 목록과 합치기 위해서다.
-  const orderResult = !status
-    ? await pool.query<Order>(
-        `SELECT id, created_at, status, total_price, recipient_name, recipient_phone, address
-        FROM public.orders
-        ORDER BY ${orderBy}`,
-      )
-    : await pool.query<Order>(
-        `SELECT id, created_at, status, total_price, recipient_name, recipient_phone, address
-        FROM public.orders
-        WHERE status = $1
-        ORDER BY ${orderBy}`,
-        [status],
-      );
-
-  // 2단계: 주문에 포함된 음료 품목 조회
-  // - order_items에는 메뉴명 대신 product_id만 있으므로 products 테이블과 JOIN하여 메뉴명(p.name)을 함께 가져온다.
-  // - orders와 직접 JOIN하지 않고 따로 조회하는 이유: 음료가 여러 잔인 주문이 결과에서 중복 행으로 불어나는 것을 막기 위해서다.
   const itemResult = await pool.query<OrderItem>(
     `SELECT oi.id, oi.order_id, p.name, oi.quantity, oi.unit_price, oi.options
-        FROM public.order_items oi
-        JOIN public.products p ON p.id = oi.product_id
-        ORDER BY oi.id ASC`,
+     FROM public.order_items oi
+     JOIN public.products p ON p.id = oi.product_id
+     WHERE oi.order_id = ANY($1::int[])
+     ORDER BY oi.id ASC`,
+    [orders.map((order) => order.id)],
+  );
+  return orders.map((order) => ({
+    ...order,
+    items: itemResult.rows.filter((item) => item.order_id === order.id),
+  }));
+}
+
+/**
+ * [함수 역할]
+ * 관리자 주문 관리 페이지에 표시할 주문을 조건에 맞춰 현재 페이지만큼만 조회한다.
+ * - 주문이 많아져도 느려지지 않도록 검색·날짜 필터와 페이징을 모두 DB에서 처리한다.
+ * - 사용처: app/admin/orders/page.tsx
+ */
+export async function getOrders({
+  status,
+  sort = "latest",
+  keyword,
+  from,
+  to,
+  page,
+}: OrderFilters) {
+  // 요청할 때마다 DB에서 최신 주문 상태를 불러오기 위해 호출
+  await connection();
+
+  const conditions: string[] = [];
+  const values: string[] = [];
+  // 값은 SQL에 직접 붙이지 않고 $1, $2...로 전달한다. (SQL Injection 방지)
+  const addCondition = (value: string | undefined, toSql: (param: string) => string) => {
+    if (!value) return;
+    values.push(value);
+    conditions.push(toSql(`$${values.length}`));
+  };
+  const orderDate = `to_char(created_at AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD') COLLATE "C"`;
+
+  addCondition(status, (param) => `status = ${param}`);
+  addCondition(
+    keyword,
+    (param) =>
+      `(strpos(recipient_name, ${param}) > 0 OR strpos(id::text, ${param}) > 0)`,
+  );
+  addCondition(from, (param) => `${orderDate} >= ${param}`);
+  addCondition(to, (param) => `${orderDate} <= ${param}`);
+
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const countResult = await pool.query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count FROM public.orders ${where}`,
+    values,
+  );
+  const paging = getPaging(countResult.rows[0].count, page);
+
+  const orderResult = await pool.query<Omit<Order, "items">>(
+    `SELECT ${ORDER_COLUMNS} FROM public.orders ${where}
+     ORDER BY ${ORDER_BY_SQL[sort]}
+     LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    [...values, paging.pageSize, (paging.pageNo - 1) * paging.pageSize],
   );
 
-  // 3단계: 주문 1건마다 자신의 음료 품목만 묶어서 최종 Order[] 형태로 조립
-  return orderResult.rows.map((order) => {
-    // 전체 음료 목록(itemResult) 중 현재 주문(order.id)에 속한 음료만 filter로 골라낸다.
-    const myItems = itemResult.rows.filter(
-      (item) => item.order_id === order.id,
-    );
+  return { pagedItems: await attachItems(orderResult.rows), paging };
+}
 
-    // 주문 기본 정보에 골라낸 음료 배열(myItems)을 붙여 완성된 Order 객체를 반환한다.
-    return {
-      id: order.id,
-      created_at: order.created_at,
-      status: order.status,
-      total_price: order.total_price,
-      recipient_name: order.recipient_name,
-      recipient_phone: order.recipient_phone,
-      address: order.address,
-      items: myItems,
-    };
-  });
+/**
+ * [함수 역할]
+ * 상세 패널에 표시할 주문 1건을 조회한다. (status를 넘기면 그 상태일 때만)
+ */
+export async function getOrder(
+  id: number,
+  status?: OrderStatus,
+): Promise<Order | undefined> {
+  await connection();
+
+  const result = await pool.query<Omit<Order, "items">>(
+    `SELECT ${ORDER_COLUMNS} FROM public.orders
+     WHERE id = $1 AND ($2::text IS NULL OR status = $2)`,
+    [id, status ?? null],
+  );
+  return (await attachItems(result.rows))[0];
 }
 
 /**

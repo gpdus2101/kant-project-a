@@ -54,3 +54,11 @@ ADD COLUMN IF NOT EXISTS deleted_at timestamptz DEFAULT NULL;
 -- 기존 메뉴는 100개로 시작하고, 이후 관리자 메뉴 관리에서 수정한다.
 ALTER TABLE public.products
 ADD COLUMN IF NOT EXISTS stock integer NOT NULL DEFAULT 100 CHECK (stock >= 0);
+
+-- 로그인 시도 횟수 제한 (key: 회원/관리자 구분 + IP + 이메일을 해시한 값)
+CREATE TABLE IF NOT EXISTS public.login_attempts (
+    key      text        PRIMARY KEY,
+    count    integer     NOT NULL,
+    reset_at timestamptz NOT NULL               -- 이 시각이 지나면 횟수를 다시 셈
+);
+ALTER TABLE public.login_attempts ENABLE ROW LEVEL SECURITY;

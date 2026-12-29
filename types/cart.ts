@@ -28,8 +28,7 @@ export type CartSummary = {
   itemCount: number; // 선택된 항목들의 총 수량 (주문하기 버튼의 N 표시용)
   menuTotal: number; // 선택된 메뉴의 기본 금액 합계 (price * quantity 합)
   optionTotal: number; // 선택된 메뉴의 옵션 추가 금액 합계 (option_price * quantity 합)
-  discount: number; // 쿠폰 할인 금액 (현재 기본값 0, 결제 단계 확장 대비)
-  totalPrice: number; // 최종 결제 예정 금액 (menuTotal + optionTotal - discount)
+  totalPrice: number; // 최종 결제 예정 금액 (menuTotal + optionTotal)
 };
 
 /**
