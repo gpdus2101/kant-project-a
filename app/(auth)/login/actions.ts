@@ -7,6 +7,7 @@
 
 "use server";
 
+import { getAfterLoginHref, parseAnswers, type BalanceAnswers } from "@/lib/balance";
 import { pool } from "@/lib/db";
 import { clearLoginAttempts, isLoginBlocked, LOGIN_BLOCKED } from "@/lib/login-limit";
 import { normalizeEmail } from "@/lib/utils";
@@ -17,8 +18,10 @@ import { createSession, deleteSession } from "@/lib/session";
 /**
  * [함수 역할]
  * 입력한 이메일·비밀번호로 탈퇴하지 않은 회원을 조회하고, 일치하면 세션 쿠키를 발급한 뒤 /home으로 이동한다.
+ * 추천메뉴 화면에서 온 경우(answers)에는 그 추천 결과 화면으로 돌아간다.
  */
 export async function checkUser(
+  answers: BalanceAnswers,
   _prev: string,
   formData: FormData,
 ): Promise<string> {
@@ -56,7 +59,8 @@ export async function checkUser(
   }
 
   revalidatePath("/");
-  redirect("/home");
+  // 브라우저에서 온 값이므로 답변을 다시 검증한 뒤 주소를 만든다.
+  redirect(getAfterLoginHref(parseAnswers(answers ?? {})));
 }
 
 /**
