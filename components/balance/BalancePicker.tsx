@@ -19,6 +19,7 @@ type PickerMenu = Pick<Menu, "id" | "name" | "brand" | "price" | "calories" | "s
 type BalancePickerProps = {
     menus: PickerMenu[];
     temp: Temp; // 질문에서 고른 온도
+    loginHref: string; // 로그인 후 이 화면으로 돌아오는 주소
     children: ReactNode; // 목록과 담기 바 사이에 들어갈 링크
 };
 
@@ -29,7 +30,7 @@ const ERROR_MESSAGE: Partial<Record<AddToCartResult, string>> = {
     error: "장바구니에 담지 못했습니다. 잠시 후 다시 시도해 주세요.",
 };
 
-export default function BalancePicker({ menus, temp, children }: BalancePickerProps) {
+export default function BalancePicker({ menus, temp, loginHref, children }: BalancePickerProps) {
     const router = useRouter();
     const [checkedIds, setCheckedIds] = useState<number[]>([]);
     // 고른 뒤 품절된 메뉴는 선택에서 제외
@@ -147,7 +148,7 @@ export default function BalancePicker({ menus, temp, children }: BalancePickerPr
                 cancelText={isLoginModal ? "취소" : "계속 둘러보기"}
                 onConfirm={() => {
                     setModal(null);
-                    router.push(isLoginModal ? "/login" : "/cart");
+                    router.push(isLoginModal ? loginHref : "/cart");
                 }}
                 onClose={() => setModal(null)}
             >

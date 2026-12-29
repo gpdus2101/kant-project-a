@@ -7,6 +7,7 @@ import { themeClass } from "@/components/balance/theme";
 import {
     FIRST_QUESTION_HREF,
     getAnswerLabels,
+    getLoginHref,
     getPreviousHref,
     getResultSides,
     type BalanceAnswers,
@@ -58,6 +59,7 @@ export default async function BalanceResult({ answers }: { answers: BalanceAnswe
                 {/* 답변이 바뀌면 선택 초기화 */}
                 <BalancePicker
                     key={JSON.stringify(answers)}
+                    loginHref={getLoginHref(answers)}
                     temp={answers.temp === "hot" ? "HOT" : "ICE"}
                     menus={menus.map(menu => ({
                         id: menu.id,

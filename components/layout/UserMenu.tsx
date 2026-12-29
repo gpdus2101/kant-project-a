@@ -2,16 +2,12 @@
 
 import { isUserLoggedIn } from "@/lib/auth";
 import { logoutUser } from "@/app/(auth)/login/actions";
-import Link from "next/link";
+import LoginLink from "./LoginLink";
 
 export default async function UserMenu() {
   const loggedIn = await isUserLoggedIn();
   if (!loggedIn)
-    return (
-      <Link href="/login" className="font-medium">
-        로그인
-      </Link>
-    );
+    return <LoginLink />;
 
   return (
     <form action={logoutUser}>

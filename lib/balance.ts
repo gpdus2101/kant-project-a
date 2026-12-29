@@ -190,6 +190,16 @@ export function getQuestion(answers: BalanceAnswers) {
     };
 }
 
+// 로그인 주소 (추천 결과를 받은 상태면 답변을 함께 전달)
+export function getLoginHref(answers: BalanceAnswers) {
+    return getQuestion(answers) ? "/login" : `/login?${new URLSearchParams(answers)}`;
+}
+
+// 로그인 후 이동할 주소 (추천 결과를 받은 상태면 결과 화면, 아니면 홈)
+export function getAfterLoginHref(answers: BalanceAnswers) {
+    return getQuestion(answers) ? "/home" : balanceHref(answers);
+}
+
 // 결과 화면의 양쪽 배경색과 컵 그림
 export function getResultSides({ cat, temp, texture }: BalanceAnswers): Record<
     "left" | "right",

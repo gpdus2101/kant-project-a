@@ -1,16 +1,18 @@
-// 사용자 로그인 페이지(/login)로, 로그인 폼을 배치하고 인증 성공 시 홈으로 이동하며 실패 시 안내 메시지를 보여 준다.
+// 사용자 로그인 페이지(/login)로, 로그인 폼을 배치하고 인증 성공 시 홈(추천메뉴에서 왔으면 추천메뉴 화면)으로 이동하며 실패 시 안내 메시지를 보여 준다.
 
 import { checkUser } from "./actions";
 import { isUserLoggedIn } from "@/lib/auth";
+import { getAfterLoginHref, parseAnswers } from "@/lib/balance";
 import LoginForm from "@/components/auth/LoginForm";
 import Card from "@/components/ui/Card";
 import Logo from "@/components/ui/Logo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-export default async function AuthLoginPage() {
+export default async function AuthLoginPage({ searchParams }: PageProps<"/login">) {
+  const answers = parseAnswers(await searchParams);
   const loggedIn = await isUserLoggedIn();
-  if (loggedIn) redirect("/home");
+  if (loggedIn) redirect(getAfterLoginHref(answers));
 
   return (
     <div className="flex min-h-[calc(100vh-128px)] w-full flex-1 items-center justify-center">
@@ -26,7 +28,7 @@ export default async function AuthLoginPage() {
             </p>
           </div>
         </div>
-        <LoginForm action={checkUser} />
+        <LoginForm action={checkUser.bind(null, answers)} />
         <p className="mt-6 text-center text-sm text-[#5E6472]">
           아직 회원이 아니신가요?{" "}
           <Link
