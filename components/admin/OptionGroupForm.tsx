@@ -10,7 +10,7 @@ import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import Table, { type TableColumn } from "@/components/ui/Table";
-import { MAX_QUANTITY } from "@/lib/menu-options";
+import { MAX_CHARGE, MAX_QUANTITY, MAX_SORT_ORDER } from "@/lib/menu-options";
 import type { AdminOptionGroup, OptionGroupMenu } from "@/types/option";
 
 const OPTIONS_URL = "/admin/options";
@@ -187,6 +187,7 @@ function OptionGroupFormBody({ group, menus, nextSortOrder, message, onMessage, 
                     className="min-w-24"
                     type="number"
                     min={0}
+                    max={MAX_CHARGE}
                     value={row.charge}
                     onChange={e => updateRow(row.key, { charge: e.target.value })}
                     required
@@ -273,6 +274,7 @@ function OptionGroupFormBody({ group, menus, nextSortOrder, message, onMessage, 
                         label="표시 순서"
                         type="number"
                         min={0}
+                        max={MAX_SORT_ORDER}
                         value={sortOrder}
                         onChange={e => setSortOrder(e.target.value)}
                         required

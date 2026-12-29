@@ -3,10 +3,10 @@
  * 관리자 주문 관리 화면 (/admin/orders)
  * - DB에서 주문 목록을 불러와 표로 보여주고, URL 쿼리(?status=...&sort=...&from=...&to=...&q=...&orderId=...)로
  *   상태별 탭 필터(건수 포함), 정렬, 날짜 범위 필터, 주문번호·회원명 검색, 전체 초기화, 목록 옆 주문 상세 패널을 제공한다.
- * - 서버 컴포넌트이므로 DB 조회 함수(getOrders, getOrderStatusCounts)를 직접 await로 호출한다.
+ * - 서버 컴포넌트이므로 DB 조회 함수(getOrders, getOrder, getOrderStatusCounts)를 직접 await로 호출한다.
  */
 import Button from "@/components/ui/Button";
-import { getOrders, getOrderStatusCounts } from "@/lib/order";
+import { getOrder, getOrders, getOrderStatusCounts } from "@/lib/order";
 import {
   Order,
   ORDER_STATUS_LABEL,
@@ -20,7 +20,7 @@ import PageHeader from "@/components/admin/PageHeader";
 import ResetLink from "@/components/admin/ResetLink";
 import { redirect } from "next/navigation";
 import { isAdminLoggedIn } from "@/lib/dal";
-import { paginate } from "@/lib/paginate";
+import { parsePositiveIntId } from "@/lib/utils";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
 import { SearchIcon } from "@/components/ui/Icons";
@@ -64,43 +64,23 @@ export default async function AdminOrderPage({
       : undefined;
   const validSort = parseOrderSort(sort);
 
-  // 주문 목록(+ 음료 품목)과 상태별 전체 건수를 병렬로 조회
-  const [orders, statusCounts] = await Promise.all([
-    getOrders(validStatus, validSort),
-    getOrderStatusCounts(),
-  ]);
+  // 상세 패널에 표시할 주문번호 (?orderId=3). 잘못된 값이면 null이 되어 패널을 열지 않는다.
+  const selectedId = parsePositiveIntId(orderId);
 
-  // URL 쿼리(?orderId=3 등)로 선택된 주문이 있으면 orders에서 해당 주문 1건을 찾아 하단 상세 패널에 넘긴다.
-  // URL 값은 문자열이므로 Number(orderId)로 숫자로 변환해 order.id와 비교한다. (없거나 못 찾으면 undefined)
-  const selectedOrder = orderId
-    ? orders.find((order) => order.id === Number(orderId))
-    : undefined;
-
-  // 검색어(주문번호·회원명)와 날짜 범위(시작일~종료일)를 모두 만족하는 주문만 필터링
-  const filterOrders = orders.filter((order) => {
-    // 주문 일시(Date)를 한국 시간 기준 "YYYY-MM-DD" 문자열로 변환하여 input[type="date"] 값과 직접 비교한다.
-    const orderDate = order.created_at.toLocaleDateString("sv-SE", {
-      timeZone: "Asia/Seoul",
-    });
-
-    // 검색어가 비어 있거나, 주문자명 또는 주문번호에 검색어가 포함되면 통과
-    const matchesKeyword =
-      !keyword ||
-      order.recipient_name.includes(keyword) ||
-      String(order.id).includes(keyword);
-
-    // 시작일이 비어 있거나, 주문 날짜가 시작일 이상이면 통과
-    const matchesFrom = !fromDate || orderDate >= fromDate;
-
-    // 종료일이 비어 있거나, 주문 날짜가 종료일 이하이면 통과
-    const matchesTo = !toDate || orderDate <= toDate;
-
-    // 3가지 조건을 모두 만족하는 주문만 최종 목록에 남긴다.
-    return matchesKeyword && matchesFrom && matchesTo;
-  });
-
-  // 필터링된 주문 중 현재 페이지에 보여줄 주문만 추출
-  const { pagedItems, paging } = paginate(filterOrders, page);
+  // 현재 페이지의 주문 목록, 상태별 전체 건수, 선택한 주문을 병렬로 조회
+  const [{ pagedItems, paging }, statusCounts, selectedOrder] =
+    await Promise.all([
+      getOrders({
+        status: validStatus,
+        sort: validSort,
+        keyword,
+        from: fromDate,
+        to: toDate,
+        page,
+      }),
+      getOrderStatusCounts(),
+      selectedId === null ? undefined : getOrder(selectedId, validStatus),
+    ]);
 
   /**
    * 공용 <Table> 컴포넌트에 전달할 주문 목록 컬럼 정의 (TableColumn<Order>[])
@@ -117,7 +97,7 @@ export default async function AdminOrderPage({
       // 주문 일시 열: Date 객체를 한국 날짜/시간 문자열로 변환
       key: "created_at",
       header: "주문일시",
-      render: (m) => m.created_at.toLocaleString("ko-KR"),
+      render: (m) => m.created_at.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }),
     },
     {
       // 주문자(수령인) 이름 열
@@ -301,7 +281,7 @@ export default async function AdminOrderPage({
               <p>
                 총{" "}
                 <span className="font-semibold text-[#151821] tabular-nums">
-                  {filterOrders.length.toLocaleString("ko-KR")}
+                  {paging.totalCount.toLocaleString("ko-KR")}
                 </span>
                 건
               </p>

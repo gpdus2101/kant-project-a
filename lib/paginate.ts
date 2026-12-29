@@ -9,11 +9,3 @@ export function getPaging(totalCount: number, page: PageParam, pageSize = DEFAUL
 
     return { pageNo, pageSize, totalCount };
 }
-
-// JS 페이징용: 전체 목록을 현재 페이지만큼 자르기
-export function paginate<T>(items: T[], page: PageParam, pageSize = DEFAULT_PAGE_SIZE) {
-    const paging = getPaging(items.length, page, pageSize);
-    const startIndex = (paging.pageNo - 1) * pageSize;
-
-    return { pagedItems: items.slice(startIndex, startIndex + pageSize), paging };
-}

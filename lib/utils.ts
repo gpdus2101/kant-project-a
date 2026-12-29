@@ -99,6 +99,9 @@ export function normalizeEmail(raw: FormDataEntryValue | string | null | undefin
   return raw.trim().toLowerCase();
 }
 
+// 새로 만드는 비밀번호의 최소 길이 (회원가입·비밀번호 변경 공통)
+export const MIN_PASSWORD_LENGTH = 8;
+
 /**
  * [함수 역할]
  * 이메일 형식이 local@domain.tld 구조(공백 불가, 2자 이상 TLD, 연속 점/하이픈 시작·끝 도메인 라벨 금지)에 맞는지 검증한다.

@@ -5,6 +5,7 @@ import OptionGroupList from "@/components/admin/OptionGroupList";
 import PageHeader from "@/components/admin/PageHeader";
 import Button from "@/components/ui/Button";
 import { isAdminLoggedIn } from "@/lib/dal";
+import { MAX_SORT_ORDER } from "@/lib/menu-options";
 import { getAdminOptionGroups, getOptionGroupMenus } from "@/lib/options";
 
 export default async function OptionsPage({ searchParams }: PageProps<"/admin/options">) {
@@ -19,7 +20,8 @@ export default async function OptionsPage({ searchParams }: PageProps<"/admin/op
     const selectedGroup =
         groupId === "new" ? undefined : (groups.find(group => String(group.id) === groupId) ?? groups[0]);
     const menus = selectedGroup ? await getOptionGroupMenus(selectedGroup.id) : [];
-    const nextSortOrder = Math.max(0, ...groups.map(group => group.sort_order)) + 1;
+    const lastSortOrder = Math.max(0, ...groups.map(group => group.sort_order));
+    const nextSortOrder = Math.min(lastSortOrder + 1, MAX_SORT_ORDER);
 
     return (
         <div className="w-full">

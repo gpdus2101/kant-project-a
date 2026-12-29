@@ -79,7 +79,6 @@ export default function CheckoutForm({
       itemCount,
       menuTotal,
       optionTotal,
-      discount: 0, // 쿠폰 할인은 추후 확장 대비 기본값 0 고정
       totalPrice: menuTotal + optionTotal,
     };
   }, [items]);
@@ -187,12 +186,6 @@ export default function CheckoutForm({
               <dt>옵션 추가 금액</dt>
               <dd className="font-medium text-[#151821] tabular-nums">
                 +₩{summary.optionTotal.toLocaleString("ko-KR")}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between text-[#5E6472]">
-              <dt>쿠폰 할인</dt>
-              <dd className="font-medium text-emerald-600 tabular-nums">
-                -₩{summary.discount.toLocaleString("ko-KR")}
               </dd>
             </div>
 

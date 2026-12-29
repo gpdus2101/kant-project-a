@@ -10,7 +10,7 @@
 
 import { useActionState, useRef, useState, type FormEvent } from "react";
 import Button from "@/components/ui/Button";
-import { isValidEmail } from "@/lib/utils";
+import { isValidEmail, MIN_PASSWORD_LENGTH } from "@/lib/utils";
 
 type UserSignupFormProps = {
   action: (prev: string, formData: FormData) => Promise<string>;
@@ -110,7 +110,8 @@ export default function SignupForm({ action }: UserSignupFormProps) {
           type="password"
           name="password"
           autoComplete="new-password"
-          placeholder="비밀번호를 입력하세요"
+          minLength={MIN_PASSWORD_LENGTH}
+          placeholder={`${MIN_PASSWORD_LENGTH}자 이상 입력하세요`}
           required
           className={inputClass}
         />
@@ -127,6 +128,7 @@ export default function SignupForm({ action }: UserSignupFormProps) {
           type="password"
           name="password-confirm"
           autoComplete="new-password"
+          minLength={MIN_PASSWORD_LENGTH}
           placeholder="같은 비밀번호를 입력하세요"
           required
           className={inputClass}

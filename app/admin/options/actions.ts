@@ -4,13 +4,11 @@
 import { revalidatePath } from "next/cache";
 import { isAdminLoggedIn } from "@/lib/dal";
 import { pool } from "@/lib/db";
-import { MAX_QUANTITY } from "@/lib/menu-options";
+import { MAX_CHARGE, MAX_QUANTITY, MAX_SORT_ORDER } from "@/lib/menu-options";
 import type { OptionGroupInput, SaveOptionGroupResult } from "@/types/option";
 
 const LOGIN_REQUIRED = "관리자 로그인이 필요합니다.";
 const NOT_FOUND = "옵션 그룹을 찾을 수 없습니다.";
-const MAX_CHARGE = 1_000_000; // 추가 금액 상한 (원)
-const MAX_SORT_ORDER = 9999;
 
 const isIntegerBetween = (value: unknown, min: number, max: number) =>
     Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
@@ -84,8 +82,8 @@ export async function saveOptionGroup(id: number | null, input: OptionGroupInput
     let groupId: number;
     try {
         const saved = await saveInTransaction(id, parsed);
-        if (saved === null) return { ok: false, message: NOT_FOUND };
-        groupId = saved;
+        if (!saved.ok) return saved;
+        groupId = saved.id;
     } catch (error) {
         // 23505: 관리용 이름 중복 (유니크 제약조건 위반)
         if (
@@ -104,11 +102,29 @@ export async function saveOptionGroup(id: number | null, input: OptionGroupInput
     return { ok: true, id: groupId };
 }
 
-// 그룹과 항목을 한 번에 저장 (중간에 실패하면 전부 취소). 그룹이 없으면 null
-async function saveInTransaction(id: number | null, input: OptionGroupInput): Promise<number | null> {
+// 그룹과 항목을 한 번에 저장 (중간에 실패하면 전부 취소)
+async function saveInTransaction(id: number | null, input: OptionGroupInput): Promise<SaveOptionGroupResult> {
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
+
+        // 동시에 저장해도 순서가 겹치지 않도록 다른 저장을 잠시 기다리게 한다 (조회는 가능)
+        await client.query("LOCK TABLE public.option_groups IN SHARE ROW EXCLUSIVE MODE");
+
+        // 그룹명이 같은 그룹(예: 시럽)은 한 메뉴에 함께 쓰지 않으므로 같은 순서를 허용한다
+        const duplicate = await client.query<{ admin_name: string }>(
+            `SELECT admin_name FROM public.option_groups
+             WHERE sort_order = $1 AND name <> $2 AND id IS DISTINCT FROM $3::int
+             ORDER BY id LIMIT 1`,
+            [input.sort_order, input.name, id],
+        );
+        if (duplicate.rows.length > 0) {
+            await client.query("ROLLBACK");
+            return {
+                ok: false,
+                message: `표시 순서 ${input.sort_order}번은 '${duplicate.rows[0].admin_name}' 그룹이 사용 중입니다.`,
+            };
+        }
 
         const groupValues = [input.name, input.admin_name, input.is_required, input.ice_only, input.sort_order];
         const group =
@@ -126,7 +142,7 @@ async function saveInTransaction(id: number | null, input: OptionGroupInput): Pr
                   );
         if (group.rowCount === 0) {
             await client.query("ROLLBACK");
-            return null;
+            return { ok: false, message: NOT_FOUND };
         }
         const groupId = group.rows[0].id;
 
@@ -170,7 +186,7 @@ async function saveInTransaction(id: number | null, input: OptionGroupInput): Pr
         }
 
         await client.query("COMMIT");
-        return groupId;
+        return { ok: true, id: groupId };
     } catch (error) {
         // 연결이 끊긴 경우 ROLLBACK도 실패할 수 있어 원래 오류를 유지한다
         await client.query("ROLLBACK").catch(() => {});

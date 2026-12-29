@@ -1,7 +1,7 @@
 /**
  * [컴포넌트 역할]
  * 장바구니 우측의 결제 예정 금액 요약 카드.
- * - 선택된 항목 기준으로 계산된 메뉴 금액, 옵션 추가 금액, 쿠폰 할인(-₩0), 총 결제 금액을 표시한다.
+ * - 선택된 항목 기준으로 계산된 메뉴 금액, 옵션 추가 금액, 총 결제 금액을 표시한다.
  * - 주문하기(N) 클릭 시 선택된 장바구니 ID 목록을 /checkout?items=... 쿼리로 전달한다.
  */
 "use client";
@@ -50,13 +50,6 @@ export default function CartSummary({
             ₩{summary.optionTotal.toLocaleString("ko-KR")}
           </dd>
         </div>
-
-        {/* <div className="flex items-center justify-between text-[#5E6472]">
-          <dt>쿠폰 할인</dt>
-          <dd className="font-medium text-emerald-600 tabular-nums">
-            -₩{summary.discount.toLocaleString("ko-KR")}
-          </dd>
-        </div> */}
 
         <div className="my-1 border-t border-gray-200" />
 

@@ -3,6 +3,7 @@
 "use server";
 
 import { pool } from "@/lib/db";
+import { clearLoginAttempts, isLoginBlocked, LOGIN_BLOCKED } from "@/lib/login-limit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminSession, deleteAdminSession } from "@/lib/session";
@@ -13,6 +14,9 @@ export async function checkAdmin(
 ): Promise<string> {
   const adminEmail = String(formData.get("email")).trim();
   const adminPassword = String(formData.get("password"));
+
+  // 비밀번호 대입을 막기 위해 시도 횟수를 제한한다.
+  if (await isLoginBlocked("admin", adminEmail)) return LOGIN_BLOCKED;
 
   try {
     const results = await pool.query(
@@ -26,6 +30,7 @@ export async function checkAdmin(
       return "등록된 관리자 계정과 다릅니다.";
 
     await createAdminSession(admin.id);
+    await clearLoginAttempts("admin", adminEmail);
   } catch (error) {
     console.error(error);
     return "관리자 로그인에 실패했습니다.";

@@ -41,6 +41,7 @@ export async function createSession(userId: number): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set("session", await encrypt({ userId }), {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production", // 배포 환경에서는 HTTPS로만 전송
     path: "/",
     maxAge: 60 * 60 * 24,
     sameSite: "lax",
@@ -91,6 +92,7 @@ export async function createAdminSession(adminId: number): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set("admin_session", await encrypt({ adminId }), {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production", // 배포 환경에서는 HTTPS로만 전송
     path: "/admin",
     maxAge: 60 * 60 * 24,
     sameSite: "lax",

@@ -32,6 +32,8 @@ export type MenuSelection = {
 
 export const MAX_QUANTITY = 99; // DB 제약조건과 같은 값
 export const MAX_REQUEST_LENGTH = 50;
+export const MAX_CHARGE = 1_000_000; // 추가 금액 상한 (원)
+export const MAX_SORT_ORDER = 99; // 옵션 그룹 표시 순서 상한
 
 // 선택 가능한 온도
 export function getTemps(tempOption: Menu["temp_option"]): Temp[] {

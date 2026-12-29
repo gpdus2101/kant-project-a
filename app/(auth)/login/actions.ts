@@ -8,6 +8,7 @@
 "use server";
 
 import { pool } from "@/lib/db";
+import { clearLoginAttempts, isLoginBlocked, LOGIN_BLOCKED } from "@/lib/login-limit";
 import { normalizeEmail } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -24,6 +25,9 @@ export async function checkUser(
   // 누락 필드가 "null" 문자열로 변환되는 것을 방지하고, 앞뒤 공백 제거 및 소문자 정규화를 적용한다.
   const userEmail = normalizeEmail(formData.get("email"));
   const userPassword = String(formData.get("password") ?? "");
+
+  // 비밀번호 대입을 막기 위해 시도 횟수를 제한한다.
+  if (await isLoginBlocked("member", userEmail)) return LOGIN_BLOCKED;
 
   try {
     // 회원 탈퇴 기능 연동(deleted_at IS NULL) + 대소문자 무관 이메일 조회(LOWER(email) = $1)로
@@ -45,6 +49,7 @@ export async function checkUser(
 
     // 인증 통과 시 사용자 ID 기반 서명 세션 쿠키를 생성한다.
     await createSession(user.id);
+    await clearLoginAttempts("member", userEmail);
   } catch (error) {
     console.error(error);
     return "로그인에 실패했습니다.";

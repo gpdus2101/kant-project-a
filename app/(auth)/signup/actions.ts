@@ -7,7 +7,7 @@
 "use server";
 
 import { pool } from "@/lib/db";
-import { isValidEmail, normalizeEmail } from "@/lib/utils";
+import { isValidEmail, MIN_PASSWORD_LENGTH, normalizeEmail } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -32,6 +32,8 @@ export async function signupUser(
   if (!userEmail) return "이메일을 입력해 주세요.";
   if (!isValidEmail(userEmail)) return "올바른 이메일 형식을 입력해 주세요.";
   if (!userPassword) return "비밀번호를 입력해 주세요.";
+  if (userPassword.length < MIN_PASSWORD_LENGTH)
+    return `비밀번호는 ${MIN_PASSWORD_LENGTH}자 이상 입력해 주세요.`;
   if (userPassword !== userPasswordConfirm)
     return "비밀번호가 일치하지 않습니다.";
   if (userName.length > 20 || userName.length < 2)
